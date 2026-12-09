@@ -15,7 +15,7 @@ class UserController extends Controller
     /**
      * List users with an optional filter by role and name.
      */
-    public function index(Request $request): AnonymousResourceCollection
+    public function ListOfUsers(Request $request): AnonymousResourceCollection
     {
         $users = User::query()
             ->when($request->filled('role'), fn ($query) => $query->where('role', $request->input('role')))
@@ -35,7 +35,7 @@ class UserController extends Controller
      * Create a new user (borrower or manager).
      * The password is hashed by the model cast.
      */
-    public function store(StoreUserRequest $request): JsonResponse
+    public function CreateUser(StoreUserRequest $request): JsonResponse
     {
         $user = User::create($request->validated());
 
@@ -47,7 +47,7 @@ class UserController extends Controller
     /**
      * Show one user.
      */
-    public function show(User $user): UserResource
+    public function ShowUser(User $user): UserResource
     {
         return new UserResource($user);
     }
@@ -55,7 +55,7 @@ class UserController extends Controller
     /**
      * Update the given user fields.
      */
-    public function update(UpdateUserRequest $request, User $user): UserResource
+    public function UpdateUser(UpdateUserRequest $request, User $user): UserResource
     {
         $user->update($request->validated());
 
@@ -66,7 +66,7 @@ class UserController extends Controller
      * Delete the given user.
      * Users with borrow orders are kept because orders reference them.
      */
-    public function destroy(User $user): JsonResponse
+    public function DeleteUser(User $user): JsonResponse
     {
         if ($user->orders()->exists()) {
             return response()->json([
