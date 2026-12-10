@@ -330,4 +330,21 @@ class OrderControllerTest extends TestCase
 
         $this->assertDatabaseHas('orders', ['id' => $order->id]);
     }
+
+    /**
+     * A status change sends one in-app notification to the borrower.
+     */
+    public function test_it_creates_a_notification_on_a_status_change(): void
+    {
+        $order = $this->makeOrder();
+        $this->makeItem($order);
+
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_APPROVED])->assertOk();
+
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $this->user->id,
+            'order_id' => $order->id,
+            'type' => 'order_approved',
+        ]);
+    }
 }

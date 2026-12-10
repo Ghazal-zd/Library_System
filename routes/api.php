@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookTypeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderItemController;
 use App\Http\Controllers\UserController;
@@ -102,3 +103,26 @@ Route::match(['put', 'patch'], '/orders/{order}/items/{item}', [OrderItemControl
 
 // Remove one book from an order.
 Route::delete('/orders/{order}/items/{item}', [OrderItemController::class, 'DeleteOrderItem'])->name('orders.items.delete');
+
+/*
+| Notifications endpoints (in-app only, no mail or push).
+| The client polls the list and shows the unread count on a bell icon.
+*/
+
+// List the notifications of one user. Optional filters: ?unread=1, ?type=, ?per_page=15
+Route::get('/users/{user}/notifications', [NotificationController::class, 'ListOfUserNotifications'])->name('users.notifications.list');
+
+// Unread count for the bell icon.
+Route::get('/users/{user}/notifications/unread-count', [NotificationController::class, 'CountOfUnreadUserNotifications'])->name('users.notifications.unread_count');
+
+// Show one notification.
+Route::get('/notifications/{notification}', [NotificationController::class, 'ShowNotification'])->name('notifications.show');
+
+// Mark one notification as read.
+Route::patch('/notifications/{notification}/read', [NotificationController::class, 'MarkNotificationAsRead'])->name('notifications.read');
+
+// Mark every unread notification of one user as read.
+Route::patch('/users/{user}/notifications/read-all', [NotificationController::class, 'MarkAllUserNotificationsAsRead'])->name('users.notifications.read_all');
+
+// Delete one notification.
+Route::delete('/notifications/{notification}', [NotificationController::class, 'DeleteNotification'])->name('notifications.delete');

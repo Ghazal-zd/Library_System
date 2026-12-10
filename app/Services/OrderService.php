@@ -14,6 +14,10 @@ use Illuminate\Validation\ValidationException;
  */
 class OrderService
 {
+    public function __construct(private readonly NotificationService $notificationService)
+    {
+    }
+
     /**
      * Create an order with its items and the calculated totals.
      *
@@ -142,7 +146,33 @@ class OrderService
             $order->update(['status' => $status]);
         });
 
-        return $order->fresh(['user', 'items.book']);
+        $order = $order->fresh(['user', 'items.book']);
+
+        // Notify only after the transaction, so a rollback sends nothing.
+        $this->notifyStatusChange($order, $status);
+
+        return $order;
+    }
+
+    /**
+     * Send the notification that belongs to the new status.
+     */
+    private function notifyStatusChange(Order $order, string $status): void
+    {
+        switch ($status) {
+            case Order::STATUS_APPROVED:
+                $this->notificationService->notifyOrderApproved($order);
+                break;
+            case Order::STATUS_REJECTED:
+                $this->notificationService->notifyOrderRejected($order);
+                break;
+            case Order::STATUS_ACTIVE:
+                $this->notificationService->notifyOrderActive($order);
+                break;
+            case Order::STATUS_COMPLETED:
+                $this->notificationService->notifyOrderCompleted($order);
+                break;
+        }
     }
 
     /**
