@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookTypeController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderItemController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -62,3 +64,41 @@ Route::match(['put', 'patch'], '/books/{book}', [BookController::class, 'UpdateB
 
 // Delete one book. Returns 409 if the book is used in orders.
 Route::delete('/books/{book}', [BookController::class, 'DeleteBook'])->name('books.delete');
+
+/*
+| Borrow orders endpoints.
+*/
+
+// List orders. Optional filters: ?status=, ?payment_status=, ?user_id=, ?search=name-or-phone, ?overdue=1, ?from=, ?to=, ?page=1
+Route::get('/orders', [OrderController::class, 'ListOfOrders'])->name('orders.list');
+
+// Create an order with its books. The totals are calculated on the server.
+Route::post('/orders', [OrderController::class, 'CreateOrder'])->name('orders.create');
+
+// Show one order with its user and its books.
+Route::get('/orders/{order}', [OrderController::class, 'ShowOrder'])->name('orders.show');
+
+// Update the order date or the payment status.
+Route::match(['put', 'patch'], '/orders/{order}', [OrderController::class, 'UpdateOrder'])->name('orders.update');
+
+// Change the status: pending -> approved -> active -> completed (or rejected).
+Route::patch('/orders/{order}/status', [OrderController::class, 'ChangeOrderStatus'])->name('orders.status');
+
+// Delete an order that never started. Returns 409 when it is active or completed.
+Route::delete('/orders/{order}', [OrderController::class, 'DeleteOrder'])->name('orders.delete');
+
+/*
+| Order items endpoints (the books inside an order).
+*/
+
+// List the books of one order.
+Route::get('/orders/{order}/items', [OrderItemController::class, 'ListOfOrderItems'])->name('orders.items.list');
+
+// Add a book to an order.
+Route::post('/orders/{order}/items', [OrderItemController::class, 'AddNewOrderItem'])->name('orders.items.create');
+
+// Change one book of an order (quantity or dates).
+Route::match(['put', 'patch'], '/orders/{order}/items/{item}', [OrderItemController::class, 'UpdateOrderItem'])->name('orders.items.update');
+
+// Remove one book from an order.
+Route::delete('/orders/{order}/items/{item}', [OrderItemController::class, 'DeleteOrderItem'])->name('orders.items.delete');
