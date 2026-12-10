@@ -53,7 +53,10 @@ php artisan serve             # http://127.0.0.1:8000
 cd mobile_app
 flutter pub get
 flutter run                   # محاكي Android يستخدم 10.0.2.2 تلقائياً
-# جهاز حقيقي / شبكة محلية:
+# جهاز موصول بالـ USB (محاكي أو هاتف) — الأكثر ثباتاً:
+adb reverse tcp:8000 tcp:8000
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000/api
+# جهاز على الشبكة المحلية:
 flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
 ```
 
