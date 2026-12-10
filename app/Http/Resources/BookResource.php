@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class BookResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'author' => $this->author,
+            'book_type_id' => $this->book_type_id,
+            'book_type' => new BookTypeResource($this->whenLoaded('bookType')),
+            'quantity' => $this->quantity,
+            'daily_price' => (float) $this->daily_price,
+            'description' => $this->description,
+            'is_favorite' => (bool) ($this->is_favorite ?? false),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
+        ];
+    }
+}

@@ -1,59 +1,117 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# مكتبتي — نظام إدارة استعارة الكتب
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+مشروع مادة **لغات البرمجة 2026/2027**. تطبيق موبايل (Flutter) + واجهة خلفية (Laravel REST API) لإدارة استعارة الكتب في مكتبة: تسجيل الدخول برقم الهاتف، تصفح واستعارة الكتب، متابعة حالة الطلب والدفع، الإشعارات، المفضلة، وتقارير للإدارة.
 
-## About Laravel
+A Flutter mobile app backed by a Laravel REST API for a library book-borrowing system.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| | |
+|---|---|
+| **Mobile app** | Flutter 3 · Provider · Dio · go_router · Material 3 |
+| **Backend** | Laravel 12 · Sanctum tokens · SQLite (MySQL-ready) |
+| **Languages** | العربية (افتراضي، RTL) و English (LTR) — تبديل فوري من داخل التطبيق |
+| **Demo accounts** | مدير `0999999999` / `123456` · مستعير `0988888888` / `123456` |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 1. الميزات / Features
 
-## Learning Laravel
+### المستعير / Borrower
+- تسجيل حساب جديد برقم الهاتف، أو الدخول بحساب موجود (`/auth/register`, `/auth/login`).
+- تصفح كل الكتب المتوفرة مع الفئات، بحث في العنوان/المؤلف/الفئة، فلترة "المتوفر فقط"، وترتيب (الأحدث، الاسم، السعر تصاعدي/تنازلي)، مع تحميل تدريجي (pagination).
+- صفحة تفاصيل الكتاب: الغلاف، الفئة، المؤلف، الوصف، سعر الإعارة اليومي، الكمية المتاحة.
+- سلة استعارة: تحديد الكمية وتاريخ الإرجاع لكل كتاب، حساب المدة والتكلفة التقديرية.
+- إتمام الطلب: عنوان التسليم، هاتف التسليم، طريقة الدفع (نقداً / بطاقة / حوالة).
+- متابعة الطلبات مع الفلاتر: قيد التحضير، تم الإرسال، مستلمة، تم الإرجاع، مرفوض، وحالة الدفع.
+- تأكيد الاستلام وإرجاع الكتب من داخل التطبيق.
+- المفضلة، الإشعارات (طلب جديد، تغيّر الحالة، حالة الدفع، تنبيه موعد الإرجاع)، الملف الشخصي وتعديله، وتبديل اللغة.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### مدير المكتبة / Manager
+- لوحة تحكم: طلبات اليوم، الطلبات قيد التحضير، الإيرادات، المتأخرات، الكتب منخفضة المخزون.
+- إدارة الكتب: إضافة/تعديل/حذف (العنوان، الفئة، المؤلف، الكمية، سعر الإعارة، الوصف).
+- إدارة الطلبات: تغيير الحالة (قيد التحضير ← تم الإرسال ← مستلمة ← تم الإرجاع، أو مرفوض) وتأكيد الدفع (مدفوع/غير مدفوع).
+- تقارير لفترة مختارة (آخر 7/30/90 يوماً أو فترة مخصصة): عدد الطلبات، الكتب المستعارة، الإيرادات، المتأخرات، مخطط نشاط الاستعارة، توزيع الحالات، وأكثر الكتب استعارة.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### قواعد العمل المطبّقة
+- خصم المخزون تلقائياً عند تحويل الطلب إلى **تم الإرسال**، وإرجاع الكميات عند **تم الإرجاع**.
+- منع استعارة كمية أكبر من المتوفر، وحد أقصى 20 نسخة لكل كتاب في الطلب.
+- إشعار تلقائي للمدير عند وصول طلب، وللمستعير عند كل تغيير حالة/دفع.
+- تذكير يومي بالكتب التي يحين موعد إرجاعها (أمر مجدول `app:send-due-reminders`).
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## 2. التشغيل السريع / Quick start
 
-### Premium Partners
+```bash
+# 1) الواجهة الخلفية
+composer install
+copy .env.example .env        # ثم اضبط APP_KEY إن لم يكن موجوداً
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan serve             # http://127.0.0.1:8000
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+# 2) التطبيق
+cd mobile_app
+flutter pub get
+flutter run                   # محاكي Android يستخدم 10.0.2.2 تلقائياً
+# جهاز حقيقي / شبكة محلية:
+flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
+```
 
-## Contributing
+تفاصيل كاملة (متطلبات، محاكيات، بناء APK، استكشاف الأخطاء) في [`docs/SETUP.md`](docs/SETUP.md).
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+> **Android Studio:** افتح مجلد **`mobile_app`** وليس جذر المستودع. جذر المستودع مشروع Laravel، لذا فتحه في Android Studio يعرض «not a Flutter project». راجع [القسم 3.0 في دليل الإعداد](docs/SETUP.md#30-التشغيل-من-android-studio-run).
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 3. التوثيق / Documentation
 
-## Security Vulnerabilities
+| الملف | المحتوى |
+|---|---|
+| [`docs/SETUP.md`](docs/SETUP.md) | إعداد البيئة، قاعدة البيانات، تشغيل الـ API والتطبيق، بناء APK/Web |
+| [`docs/API.md`](docs/API.md) | كل نقاط النهاية، الطلبات والاستجابات، حالات الطلب |
+| [`docs/FEATURES.md`](docs/FEATURES.md) | مطابقة كل متطلب في وثيقة المشروع مع مكان تنفيذه في الكود |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | بنية المشروع، تدفق البيانات، قرارات التصميم |
+| [`docs/screenshots/`](docs/screenshots/) | صور الشاشات من التطبيق أثناء العمل على بيانات حقيقية |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## 4. شجرة المشروع / Project layout
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```
+.
+├─ app/                     # Laravel: Models, Http/Controllers/Api, Resources, Middleware
+├─ routes/api.php           # كل نقاط النهاية
+├─ database/                # Migrations + Seeders (بيانات تجريبية عربية)
+├─ docs/                    # توثيق المشروع
+└─ mobile_app/              # تطبيق Flutter
+   └─ lib/
+      ├─ core/              # config, network (Dio), router, storage, theme, utils
+      ├─ models/            # Book, BorrowOrder, AppNotification, ...
+      ├─ services/          # طبقة الوصول إلى الـ API
+      ├─ providers/         # إدارة الحالة (Provider/ChangeNotifier)
+      ├─ screens/           # splash, auth, home, search, books, cart, orders, manager, profile
+      ├─ widgets/           # مكوّنات واجهة قابلة لإعادة الاستخدام
+      └─ l10n/              # الترجمة العربية/الإنجليزية
+```
+
+---
+
+## 5. الحسابات التجريبية / Demo data
+
+| الدور | الهاتف | كلمة المرور |
+|---|---|---|
+| مدير المكتبة | `0999999999` | `123456` |
+| مستعير | `0988888888` | `123456` |
+| مستعير | `0977777777` | `123456` |
+| مستعير | `0966666666` | `123456` |
+
+يُنشئ الـ seeder 7 فئات و18 كتاباً و4 طلبات بحالات مختلفة لتجربة كل الشاشات مباشرة.
+
+---
+
+## 6. ملاحظات تقنية
+
+- المصادقة عبر **Laravel Sanctum** (Bearer token) وتُخزَّن محلياً عبر `shared_preferences`.
+- كل استجابات القوائم موحّدة: `{ "data": [...], "meta": { current_page, last_page, per_page, total } }`.
+- الواجهة تعمل بالعربية RTL افتراضياً وتتحول إلى الإنجليزية LTR فوراً دون إعادة تشغيل، بما في ذلك أرقام وتواريخ مُنسّقة حسب اللغة.
+- لا توجد صور كتب مرفوعة؛ أغلفة الكتب تُولَّد من عنوان الكتاب وفئته (تدرّجات لونية) لتفادي ملفات ثابتة.
