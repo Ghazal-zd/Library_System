@@ -30,6 +30,21 @@ class Order extends Model
 
     public const PAYMENT_PAID = 'paid';
 
+    /**
+     * The statuses an order may move to from each status.
+     * An order goes: pending -> approved -> active -> completed.
+     * Pending and approved orders can be rejected.
+     *
+     * @var array<string, list<string>>
+     */
+    private const ALLOWED_TRANSITIONS = [
+        self::STATUS_PENDING => [self::STATUS_APPROVED, self::STATUS_REJECTED],
+        self::STATUS_APPROVED => [self::STATUS_ACTIVE, self::STATUS_REJECTED],
+        self::STATUS_ACTIVE => [self::STATUS_COMPLETED],
+        self::STATUS_REJECTED => [],
+        self::STATUS_COMPLETED => [],
+    ];
+
     protected $fillable = [
         'user_id',
         'status',
@@ -49,9 +64,42 @@ class Order extends Model
         ];
     }
 
+    /**
+     * Check if the order can move to the given status.
+     */
+    public function canChangeStatusTo(string $status): bool
+    {
+        return in_array($status, self::ALLOWED_TRANSITIONS[$this->status] ?? [], true);
+    }
+
+    /**
+     * Items can be added or changed only before the books are handed out.
+     */
+    public function isEditable(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_APPROVED], true);
+    }
+
+    /**
+     * Only orders that never started can be deleted.
+     */
+    public function canBeDeleted(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_REJECTED], true);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The books inside this order.
+     * Named items so the nested routes read naturally.
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
     }
 
     public function orderItems(): HasMany

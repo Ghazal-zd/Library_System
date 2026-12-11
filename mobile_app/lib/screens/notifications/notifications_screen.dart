@@ -192,7 +192,8 @@ class _NotificationTile extends StatelessWidget {
       'order_created' => '${context.tr('orderNumber', {'id': '${data['order_id'] ?? notification.orderId ?? ''}'})} • ${context.tr('newRequest')}',
       'order_status' => '${context.tr('orderNumber', {'id': '${notification.orderId ?? ''}'})} • ${orderStatusLabel(context, OrderStatus.fromApi(data['status'] as String?))}',
       'payment_status' => '${context.tr('orderNumber', {'id': '${notification.orderId ?? ''}'})} • ${context.tr(data['payment_status'] == 'paid' ? 'paid' : 'unpaid')}',
-      'due_soon' => '${data['book_title'] ?? ''} • ${context.tr('dueOn', {'date': '${data['due_date'] ?? ''}'})}',
+      'due_soon' || 'due_today' => '${data['book_title'] ?? ''} • ${context.tr('dueOn', {'date': '${data['due_date'] ?? ''}'})}',
+      'overdue' => '${data['book_title'] ?? ''} • ${context.tr('overdue')} • ${context.tr('dueOn', {'date': '${data['due_date'] ?? ''}'})}',
       _ => notification.message,
     };
   }
@@ -202,7 +203,8 @@ class _NotificationTile extends StatelessWidget {
       'order_created' => (title: context.tr('newRequest'), icon: Icons.add_shopping_cart_rounded, color: AppColors.info),
       'order_status' => (title: context.tr('orderUpdate'), icon: Icons.local_shipping_outlined, color: AppColors.primary),
       'payment_status' => (title: context.tr('paymentUpdate'), icon: Icons.payments_outlined, color: AppColors.success),
-      'due_soon' => (title: context.tr('dueReminder'), icon: Icons.alarm_rounded, color: AppColors.warning),
+      'due_soon' || 'due_today' => (title: context.tr('dueReminder'), icon: Icons.alarm_rounded, color: AppColors.warning),
+      'overdue' => (title: context.tr('overdue'), icon: Icons.alarm_off_rounded, color: AppColors.danger),
       _ => (title: context.tr('notifications'), icon: Icons.notifications_none_rounded, color: AppColors.muted),
     };
   }

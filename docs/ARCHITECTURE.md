@@ -42,7 +42,7 @@
 - `routes/api.php` — كل المسارات، مقسّمة إلى: عامة (auth, books read-only)، محمية بـ `auth:sanctum`، ومحمية بالدور `role:manager`.
 - `app/Http/Resources` — تُخفّي بنية الجداول وتضمن شكل JSON ثابتاً (`book_type`, `is_favorite`, `days_remaining` المحسوب...).
 - `app/Http/Middleware/EnsureRole.php` — مسجّل كـ `role` في `bootstrap/app.php`.
-- `app/Console/Commands/SendDueReminders.php` — يبحث عن عناصر بحالة `active` ويحين موعدها خلال يومين افتراضياً وينشئ إشعاراً مرة واحدة (`due_soon`)؛ مجدول يومياً 08:00.
+- `app/Services/NotificationService.php` + `app/Console/Commands/SendDueReminders.php` — يبحثان عن عناصر بحالة `active` وينشئان إشعارات `due_soon` / `due_today` / `overdue` مرة واحدة لكل حالة؛ مجدول يومياً 08:00.
 
 ### 2.3 قواعد العمل في `OrderController`
 
@@ -52,7 +52,7 @@ pending  → approved  : خصم quantity من كل كتاب داخل transaction
 active/completed     : completed → إعادة quantity + actual_return_date
 ```
 
-كل تغيير حالة يُسجَّل في إشعار للمستعير، وكل طلب جديد يولّد إشعاراً لكل مدير.
+كل تغيير حالة أو دفع يُسجَّل في إشعار للمستعير، وكل طلب جديد يولّد إشعاراً لكل مدير. أما عناصر الطلب فيديرها المدير عبر `OrderItemController` مع إعادة حساب `total_amount` تلقائياً.
 
 ## 3. تطبيق Flutter
 

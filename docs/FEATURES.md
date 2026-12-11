@@ -17,9 +17,9 @@
 | 9 | تغيير الحالة من المستعير والمدير | انتقالات منفصلة: المستعير يؤكد الاستلام/الإرجاع، المدير يوافق/يرفض/يُسلّم/يُعيد | `OrderController` (`BORROWER_TRANSITIONS`, `MANAGER_TRANSITIONS`) |
 | 10 | حالة الدفع (مدفوع/غير مدفوع) من المدير | `PATCH /orders/{id}/payment` مع زر تبديل وإشعار تلقائي | `OrderController@updatePayment` · `screens/manager/manage_orders_screen.dart` |
 | 11 | خصم المخزون تلقائياً عند "تم الإرسال" | `reserveStock()` داخل معاملة مع `lockForUpdate` ومنع النقص | `OrderController@reserveStock` |
-| 12 | الإشعارات | 4 أنواع: طلب جديد للمدير، تغيّر حالة، حالة دفع، تذكير موعد إرجاع (أمر مجدول يومي) | `app/Models/Notification.php` · `Api/NotificationController.php` · `app/Console/Commands/SendDueReminders.php` · `screens/notifications/notifications_screen.dart` |
+| 12 | الإشعارات | طلب جديد للمدير، تغيّر حالة، حالة دفع، وتذكيرات `due_soon` / `due_today` / `overdue` (أمر مجدول يومي) مع عدّاد غير المقروء | `app/Models/Notification.php` · `app/Services/NotificationService.php` · `Api/NotificationController.php` · `app/Console/Commands/SendDueReminders.php` · `screens/notifications/notifications_screen.dart` |
 | 13 | المفضلة | إضافة/إزالة/عرض + مزامنة حالة القلب في كل الشاشات | `Api/FavoriteController.php` · `providers/favorites_provider.dart` · `screens/favorites/favorites_screen.dart` |
-| 14 | تقارير لفترة مختارة | ملخص للإدارة (طلبات، مستعار، إيراد، متأخرات، سلسلة زمنية، أكثر الكتب، مخزون منخفض) مع اختيار 7/30/90 يوماً أو فترة مخصصة، وتقرير شخصي للمستعير | `Api/ReportController@summary` / `@me` · `screens/manager/reports_screen.dart` · `widgets/bars_chart.dart` |
+| 14 | تقارير لفترة مختارة | تقرير الإدارة (طلبات، مستعار، إيراد، متأخرات، سلسلة زمنية، أكثر الكتب، مخزون منخفض) وتقرير المستعير (طلباته وكتبه ومصاريفه) مع اختيار 7/30/90 يوماً أو فترة مخصصة في الشاشتين | `Api/ReportController@summary` / `@me` · `screens/manager/reports_screen.dart` · `screens/profile/profile_screen.dart` · `widgets/bars_chart.dart` |
 
 ## 2. متطلبات إضافية (علامات إضافية)
 
@@ -33,7 +33,7 @@
 | **معالجة الأخطاء والشبكة** | `ApiException` موحّد + رسائل خطأ عربية/إنجليزية + إعادة المحاولة + حالات فراغ |
 | **تحميل تدريجي** | Pagination في الكتب، الطلبات، إدارة الكتب، الإشعارات |
 | **الأمان** | كلمات مرور مُجزّأة، توكنات Sanctum، صلاحيات دور عبر Middleware `role`، وحماية الطلبات من الوصول غير المصرّح |
-| **اتساق البيانات** | معاملات `DB::transaction` + `lockForUpdate` عند خصم/إرجاع المخزون، قيود أوزان ومفاتيح أجنبية |
+| **اتساق البيانات** | معاملات `DB::transaction` + `lockForUpdate` عند خصم/إرجاع المخزون، إعادة حساب مجموع الطلب بعد تعديل عناصره، قيود أوزان ومفاتيح أجنبية |
 
 ## 3. خريطة شاشات التطبيق
 

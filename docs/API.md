@@ -234,11 +234,18 @@ Body: `{ "name": "اسم جديد" }` (اسم فريد). الرد `{ "data": boo
           "actual_return_date": null,
           "daily_price": 1.5,
           "item_total": 21.0,
-          "days_remaining": 7
+          "borrowed_days": 8,
+          "late_days": 0,
+          "fine": 0,
+          "days_remaining": 7,
+          "created_at": "...",
+          "updated_at": "..."
         }
       ],
       "items_count": 1,
-      "created_at": "..."
+      "fine_total": 0,
+      "created_at": "...",
+      "updated_at": "..."
     }
   ],
   "meta": { "...": "..." }
@@ -300,15 +307,29 @@ active   → completed                  (مستعير)
 
 ينشئ إشعار `payment_status` للمستعير.
 
+### عناصر الطلب (مدير فقط) 🔒
+
+| النقطة | الوصف |
+|---|---|
+| `GET /orders/{order}/items` | كتب الطلب مع بيانات الكتاب |
+| `POST /orders/{order}/items` | Body: `book_id`, `quantity`, `borrow_date`, `due_date` → `201` |
+| `PUT\|PATCH /orders/{order}/items/{item}` | تعديل الكمية أو التواريخ وإعادة حساب المجموع |
+| `DELETE /orders/{order}/items/{item}` | `204`، ويُمنع حذف آخر عنصر (`422`) |
+
+لا تُعدّل عناصر الطلب بعد أن يصبح `active` أو `completed`، ويُعاد حساب `total_amount` تلقائياً بعد كل تغيير.
+
 ---
 
 ## 5. الإشعارات
 
 | النقطة | الوصف |
 |---|---|
-| `GET /notifications` 🔒 | `{ "data": [...], "meta": { "unread_count": 3 } }` |
+| `GET /notifications` 🔒 | Query: `unread`، `type`، `per_page`؛ الرد `{ "data": [...], "meta": { "unread_count": 3, ... } }` |
+| `GET /notifications/unread-count` 🔒 | `{ "unread_count": 3 }` |
+| `GET /notifications/{id}` 🔒 | إشعار واحد (لصاحبه فقط) |
 | `PATCH /notifications/{id}/read` 🔒 | تعليم إشعار كمقروء |
 | `PATCH /notifications/read-all` 🔒 | تعليم الكل كمقروء |
+| `DELETE /notifications/{id}` 🔒 | `204` (لصاحبه فقط) |
 
 أنواع الإشعارات `type`:
 
@@ -317,7 +338,11 @@ active   → completed                  (مستعير)
 | `order_created` | المدير | `order_id`, `customer_name`, `total_amount` |
 | `order_status` | المستعير | `order_id`, `status` |
 | `payment_status` | المستعير | `order_id`, `payment_status` |
-| `due_soon` | المستعير | `order_id`, `order_item_id`, `book_title`, `due_date` |
+| `due_soon` | المستعير | `order_id`, `book_title`, `due_date`, `days_remaining` |
+| `due_today` | المستعير | `order_id`, `book_title`, `due_date`, `days_remaining: 0` |
+| `overdue` | المستعير | `order_id`, `book_title`, `due_date`, `days_remaining`, `days_overdue`, `fine` |
+
+أمر التذكير اليومي: `php artisan library:due-reminders` (مجدول يومياً 08:00).
 
 ```json
 {
@@ -369,6 +394,13 @@ active   → completed                  (مستعير)
 ```
 
 ### `GET /reports/me` 🔒
+
+| Query | الوصف |
+|---|---|
+| `from` | بداية الفترة (اختياري) |
+| `to` | نهاية الفترة (اختياري) |
+
+> شاشة الملف الشخصي للمستعير تتيح اختيار 7/30/90 يوماً أو فترة مخصصة، ثم تحدّث عدد الطلبات والكتب المستعارة والمتأخرات والمبلغ المدفوع.
 
 ```json
 {

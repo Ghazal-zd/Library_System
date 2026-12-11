@@ -14,19 +14,47 @@ class NotificationController extends Controller
     {
         $filters = $request->validate([
             'unread' => ['nullable', 'boolean'],
+            'type' => ['nullable', 'string', 'max:50'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
-        $query = $request->user()->notifications()->latest();
+        $query = $request->user()->notifications()->latest('id');
 
         if (! empty($filters['unread'])) {
             $query->whereNull('read_at');
         }
 
+        if (! empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        $notifications = $query->paginate($filters['per_page'] ?? 50);
+
         return response()->json([
-            'data' => NotificationResource::collection($query->get()),
+            'data' => NotificationResource::collection($notifications->items()),
             'meta' => [
+                'current_page' => $notifications->currentPage(),
+                'last_page' => $notifications->lastPage(),
+                'per_page' => $notifications->perPage(),
+                'total' => $notifications->total(),
                 'unread_count' => $request->user()->notifications()->whereNull('read_at')->count(),
             ],
+        ]);
+    }
+
+    public function unreadCount(Request $request): JsonResponse
+    {
+        return response()->json([
+            'unread_count' => $request->user()->notifications()->whereNull('read_at')->count(),
+        ]);
+    }
+
+    public function show(Request $request, Notification $notification): JsonResponse
+    {
+        $this->authorizeOwner($request, $notification);
+
+        return response()->json([
+            'data' => new NotificationResource($notification),
         ]);
     }
 
@@ -34,7 +62,7 @@ class NotificationController extends Controller
     {
         $this->authorizeOwner($request, $notification);
 
-        $notification->update(['read_at' => $notification->read_at ?? now()]);
+        $notification->markAsRead();
 
         return response()->json([
             'data' => new NotificationResource($notification),
@@ -43,9 +71,21 @@ class NotificationController extends Controller
 
     public function markAllRead(Request $request): JsonResponse
     {
-        $request->user()->notifications()->whereNull('read_at')->update(['read_at' => now()]);
+        $updated = $request->user()->notifications()->whereNull('read_at')->update(['read_at' => now()]);
 
-        return response()->json(['message' => 'All notifications marked as read.']);
+        return response()->json([
+            'message' => 'All notifications marked as read.',
+            'updated' => $updated,
+        ]);
+    }
+
+    public function destroy(Request $request, Notification $notification): JsonResponse
+    {
+        $this->authorizeOwner($request, $notification);
+
+        $notification->delete();
+
+        return response()->json(status: 204);
     }
 
     private function authorizeOwner(Request $request, Notification $notification): void

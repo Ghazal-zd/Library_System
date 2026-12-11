@@ -22,7 +22,13 @@ class OrderResource extends JsonResource
             'delivery_phone' => $this->delivery_phone,
             'items' => OrderItemResource::collection($this->whenLoaded('orderItems')),
             'items_count' => $this->whenCounted('orderItems'),
+            'fine_total' => $this->whenLoaded(
+                'orderItems',
+                fn () => round($this->orderItems->sum(fn ($item) => $item->fine()), 2),
+                0
+            ),
             'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

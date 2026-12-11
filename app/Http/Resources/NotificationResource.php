@@ -16,6 +16,7 @@ class NotificationResource extends JsonResource
             'data' => $this->data,
             'order_id' => $this->order_id,
             'order_item_id' => $this->order_item_id,
+            'is_read' => $this->isRead(),
             'read_at' => $this->read_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

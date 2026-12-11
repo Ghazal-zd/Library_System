@@ -27,6 +27,9 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  int _borrowerPresetDays = 30;
+  DateTimeRange? _borrowerCustomRange;
+
   @override
   void initState() {
     super.initState();
@@ -37,9 +40,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (auth.isManager) {
         if (reports.managerReport == null) reports.loadManager();
       } else {
-        if (reports.borrowerReport == null) reports.loadMine();
+        if (reports.borrowerReport == null) {
+          final range = _currentBorrowerRange();
+          reports.loadMine(from: range.start, to: range.end);
+        }
       }
     });
+  }
+
+  DateTimeRange _currentBorrowerRange() {
+    if (_borrowerCustomRange != null) return _borrowerCustomRange!;
+    final to = DateTime.now();
+    return DateTimeRange(
+      start: to.subtract(Duration(days: _borrowerPresetDays - 1)),
+      end: to,
+    );
+  }
+
+  void _setBorrowerPreset(int days) {
+    setState(() {
+      _borrowerPresetDays = days;
+      _borrowerCustomRange = null;
+    });
+    final range = _currentBorrowerRange();
+    context.read<ReportsProvider>().loadMine(from: range.start, to: range.end);
+  }
+
+  Future<void> _pickBorrowerRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 2),
+      lastDate: now,
+      initialDateRange: DateTimeRange(
+        start: now.subtract(const Duration(days: 29)),
+        end: now,
+      ),
+    );
+
+    if (picked == null || !mounted) return;
+
+    setState(() => _borrowerCustomRange = picked);
+    context.read<ReportsProvider>().loadMine(from: picked.start, to: picked.end);
+  }
+
+  String _borrowerRangeLabel(BuildContext context) {
+    if (_borrowerCustomRange != null) {
+      return '${formatShortDate(context, _borrowerCustomRange!.start)} - '
+          '${formatShortDate(context, _borrowerCustomRange!.end)}';
+    }
+    return switch (_borrowerPresetDays) {
+      7 => context.tr('last7Days'),
+      90 => context.tr('last90Days'),
+      _ => context.tr('last30Days'),
+    };
   }
 
   @override
@@ -146,43 +200,93 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
-          if (!auth.isManager && totals != null) ...[
+          if (!auth.isManager) ...[
             const SizedBox(height: 18),
-            Text(context.tr('myStats'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  child: StatCard(
-                    icon: Icons.auto_stories_outlined,
-                    label: context.tr('borrowedBooks'),
-                    value: formatNumber(totals.borrowedBooks),
-                    color: AppColors.primary,
-                    compact: true,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: StatCard(
-                    icon: Icons.warning_amber_rounded,
-                    label: context.tr('overdueItems'),
-                    value: formatNumber(totals.overdueItems),
-                    color: AppColors.warning,
-                    compact: true,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: StatCard(
-                    icon: Icons.payments_outlined,
-                    label: context.tr('totalSpent'),
-                    value: formatMoney(context, totals.totalSpent),
-                    color: AppColors.success,
-                    compact: true,
-                  ),
+                Text(context.tr('myStats'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const Spacer(),
+                Text(
+                  _borrowerRangeLabel(context),
+                  style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 38,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _BorrowerRangeChip(
+                    label: context.tr('last7Days'),
+                    selected: _borrowerCustomRange == null && _borrowerPresetDays == 7,
+                    onTap: () => _setBorrowerPreset(7),
+                  ),
+                  _BorrowerRangeChip(
+                    label: context.tr('last30Days'),
+                    selected: _borrowerCustomRange == null && _borrowerPresetDays == 30,
+                    onTap: () => _setBorrowerPreset(30),
+                  ),
+                  _BorrowerRangeChip(
+                    label: context.tr('last90Days'),
+                    selected: _borrowerCustomRange == null && _borrowerPresetDays == 90,
+                    onTap: () => _setBorrowerPreset(90),
+                  ),
+                  _BorrowerRangeChip(
+                    label: context.tr('customRange'),
+                    selected: _borrowerCustomRange != null,
+                    icon: Icons.date_range_outlined,
+                    onTap: _pickBorrowerRange,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (totals != null)
+              Row(
+                children: [
+                  Expanded(
+                    child: StatCard(
+                      icon: Icons.auto_stories_outlined,
+                      label: context.tr('borrowedBooks'),
+                      value: formatNumber(totals.borrowedBooks),
+                      color: AppColors.primary,
+                      compact: true,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: StatCard(
+                      icon: Icons.warning_amber_rounded,
+                      label: context.tr('overdueItems'),
+                      value: formatNumber(totals.overdueItems),
+                      color: AppColors.warning,
+                      compact: true,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: StatCard(
+                      icon: Icons.payments_outlined,
+                      label: context.tr('totalSpent'),
+                      value: formatMoney(context, totals.totalSpent),
+                      color: AppColors.success,
+                      compact: true,
+                    ),
+                  ),
+                ],
+              )
+            else if (reports.error != null)
+              Text(
+                reports.error!,
+                style: TextStyle(fontSize: 11, color: AppColors.danger),
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(child: CircularProgressIndicator()),
+              ),
           ],
           const SizedBox(height: 22),
           Text(context.tr('settings'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -454,6 +558,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
     context.read<CatalogProvider>().resetSession();
     context.read<AdminBooksProvider>().reset();
     await context.read<AuthProvider>().logout();
+  }
+}
+
+class _BorrowerRangeChip extends StatelessWidget {
+  const _BorrowerRangeChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: FilterChip(
+        label: Text(label, style: const TextStyle(fontSize: 11)),
+        avatar: icon == null ? null : Icon(icon, size: 15),
+        selected: selected,
+        showCheckmark: false,
+        onSelected: (_) => onTap(),
+        visualDensity: VisualDensity.compact,
+      ),
+    );
   }
 }
 
