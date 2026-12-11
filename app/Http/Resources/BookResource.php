@@ -22,13 +22,15 @@ class BookResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'author' => $this->author,
+            'book_type_id' => $this->book_type_id,
+            'book_type' => new BookTypeResource($this->whenLoaded('bookType')),
             'quantity' => $this->quantity,
             'is_available' => $this->isAvailable(),
             'daily_price' => (float) $this->daily_price,
             'description' => $this->description,
-            'book_type' => new BookTypeResource($this->whenLoaded('bookType')),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'is_favorite' => (bool) ($this->is_favorite ?? false),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

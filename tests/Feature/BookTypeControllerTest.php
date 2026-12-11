@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Book;
 use App\Models\BookType;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class BookTypeControllerTest extends TestCase
@@ -31,6 +33,7 @@ class BookTypeControllerTest extends TestCase
 
         $response->assertOk()->assertJsonCount(2, 'data');
         $response->assertJsonPath('data.0.name', 'Novel');
+        $response->assertJsonPath('data.0.books_count', 0);
     }
 
     /**
@@ -53,6 +56,8 @@ class BookTypeControllerTest extends TestCase
      */
     public function test_it_creates_a_book_type(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
+
         $response = $this->postJson('/api/book-types', ['name' => 'History']);
 
         $response->assertCreated()->assertJsonPath('data.name', 'History');
@@ -64,6 +69,7 @@ class BookTypeControllerTest extends TestCase
      */
     public function test_it_rejects_invalid_book_type_data(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $this->makeBookType('Novel');
 
         $this->postJson('/api/book-types', ['name' => ''])
@@ -93,6 +99,7 @@ class BookTypeControllerTest extends TestCase
      */
     public function test_it_updates_a_book_type(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $bookType = $this->makeBookType();
 
         $this->putJson("/api/book-types/{$bookType->id}", ['name' => 'Drama'])
@@ -110,6 +117,7 @@ class BookTypeControllerTest extends TestCase
      */
     public function test_it_deletes_a_book_type(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $bookType = $this->makeBookType();
 
         $this->deleteJson("/api/book-types/{$bookType->id}")->assertNoContent();
@@ -121,6 +129,7 @@ class BookTypeControllerTest extends TestCase
      */
     public function test_it_blocks_deleting_a_book_type_with_books(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $bookType = $this->makeBookType();
 
         Book::create([

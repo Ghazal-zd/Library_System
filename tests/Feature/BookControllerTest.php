@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class BookControllerTest extends TestCase
@@ -98,6 +99,33 @@ class BookControllerTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Clean Code');
+
+        $this->getJson('/api/books?in_stock=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Clean Code');
+    }
+
+    /**
+     * The app can sort the catalogue by title and price.
+     */
+    public function test_it_sorts_books_for_the_mobile_app(): void
+    {
+        $bookType = $this->makeBookType();
+        $this->makeBook($bookType, ['title' => 'Beta', 'daily_price' => 1]);
+        $this->makeBook($bookType, ['title' => 'Alpha', 'daily_price' => 3]);
+
+        $this->getJson('/api/books?sort=title')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Alpha');
+
+        $this->getJson('/api/books?sort=price_asc')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Beta');
+
+        $this->getJson('/api/books?sort=price_desc')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Alpha');
     }
 
     /**
@@ -105,6 +133,8 @@ class BookControllerTest extends TestCase
      */
     public function test_it_creates_a_book(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
+
         $bookType = $this->makeBookType();
 
         $response = $this->postJson('/api/books', [
@@ -130,6 +160,8 @@ class BookControllerTest extends TestCase
      */
     public function test_it_rejects_invalid_book_data(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
+
         $this->postJson('/api/books', [
             'title' => '',
             'book_type_id' => 999,
@@ -161,6 +193,7 @@ class BookControllerTest extends TestCase
      */
     public function test_it_updates_a_book(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $book = $this->makeBook($this->makeBookType());
 
         $this->putJson("/api/books/{$book->id}", [
@@ -185,6 +218,7 @@ class BookControllerTest extends TestCase
      */
     public function test_it_deletes_a_book(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $book = $this->makeBook($this->makeBookType());
 
         $this->deleteJson("/api/books/{$book->id}")->assertNoContent();
@@ -196,6 +230,7 @@ class BookControllerTest extends TestCase
      */
     public function test_it_blocks_deleting_a_book_used_in_orders(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $book = $this->makeBook($this->makeBookType());
         $user = User::factory()->create();
 

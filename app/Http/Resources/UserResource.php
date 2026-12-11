@@ -23,8 +23,8 @@ class UserResource extends JsonResource
             'full_name' => $this->full_name,
             'phone' => $this->phone,
             'role' => $this->role,
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

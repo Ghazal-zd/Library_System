@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class UserControllerTest extends TestCase
@@ -16,7 +17,8 @@ class UserControllerTest extends TestCase
      */
     public function test_it_lists_users(): void
     {
-        User::factory()->count(3)->create();
+        Sanctum::actingAs(User::factory()->manager()->create());
+        User::factory()->count(2)->create();
 
         $response = $this->getJson('/api/users');
 
@@ -30,8 +32,8 @@ class UserControllerTest extends TestCase
      */
     public function test_it_filters_users_by_role(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         User::factory()->count(2)->create();
-        User::factory()->manager()->create();
 
         $response = $this->getJson('/api/users?role=manager');
 
@@ -45,6 +47,8 @@ class UserControllerTest extends TestCase
      */
     public function test_it_creates_a_user(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
+
         $response = $this->postJson('/api/users', [
             'full_name' => 'Ali Ahmad',
             'phone' => '0912345678',
@@ -67,6 +71,8 @@ class UserControllerTest extends TestCase
      */
     public function test_it_rejects_invalid_user_data(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
+
         $response = $this->postJson('/api/users', [
             'full_name' => '',
             'phone' => '',
@@ -77,7 +83,8 @@ class UserControllerTest extends TestCase
         $response->assertUnprocessable()
             ->assertJsonValidationErrors(['full_name', 'phone', 'password', 'role']);
 
-        $this->assertDatabaseCount('users', 0);
+        // Only the acting manager exists.
+        $this->assertDatabaseCount('users', 1);
     }
 
     /**
@@ -85,6 +92,7 @@ class UserControllerTest extends TestCase
      */
     public function test_it_rejects_a_duplicate_phone(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         User::factory()->create(['phone' => '0911111111']);
 
         $response = $this->postJson('/api/users', [
@@ -102,6 +110,7 @@ class UserControllerTest extends TestCase
      */
     public function test_it_shows_a_user(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $user = User::factory()->create();
 
         $response = $this->getJson("/api/users/{$user->id}");
@@ -116,6 +125,7 @@ class UserControllerTest extends TestCase
      */
     public function test_it_updates_a_user(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $user = User::factory()->create(['phone' => '0912222222']);
 
         $response = $this->putJson("/api/users/{$user->id}", [
@@ -137,6 +147,7 @@ class UserControllerTest extends TestCase
      */
     public function test_it_allows_the_same_phone_on_update(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $user = User::factory()->create(['phone' => '0914444444']);
 
         $response = $this->putJson("/api/users/{$user->id}", [
@@ -152,6 +163,7 @@ class UserControllerTest extends TestCase
      */
     public function test_it_deletes_a_user(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $user = User::factory()->create();
 
         $response = $this->deleteJson("/api/users/{$user->id}");
@@ -165,6 +177,7 @@ class UserControllerTest extends TestCase
      */
     public function test_it_blocks_deleting_a_user_with_orders(): void
     {
+        Sanctum::actingAs(User::factory()->manager()->create());
         $user = User::factory()->create();
 
         Order::forceCreate([

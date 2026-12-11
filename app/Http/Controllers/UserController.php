@@ -17,6 +17,9 @@ class UserController extends Controller
      */
     public function ListOfUsers(Request $request): AnonymousResourceCollection
     {
+        $perPage = (int) $request->input('per_page', 15);
+        $perPage = max(1, min($perPage, 50));
+
         $users = User::query()
             ->when($request->filled('role'), fn ($query) => $query->where('role', $request->input('role')))
             ->when($request->filled('search'), function ($query) use ($request) {
@@ -26,7 +29,7 @@ class UserController extends Controller
                     ->orWhere('phone', 'like', "%{$search}%"));
             })
             ->latest()
-            ->paginate(15);
+            ->paginate($perPage);
 
         return UserResource::collection($users);
     }

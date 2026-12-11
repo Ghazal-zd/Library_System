@@ -11,10 +11,7 @@ use Illuminate\Support\Facades\Hash;
  */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
-    protected static ?string $password;
+    protected static ?string $password = null;
 
     /**
      * Define the model's default state.
@@ -25,7 +22,7 @@ class UserFactory extends Factory
     {
         return [
             'full_name' => fake()->name(),
-            'phone' => fake()->unique()->numerify('09########'),
+            'phone' => '09'.fake()->unique()->numerify('########'),
             'password' => static::$password ??= Hash::make('password'),
             'role' => User::ROLE_BORROWER,
         ];

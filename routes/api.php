@@ -1,64 +1,76 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\FavoriteController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookTypeController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/health', fn () => response()->json(['status' => 'ok']));
+
 /*
-| Users endpoints (borrower / manager).
+| Authentication.
+*/
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
+
+/*
+| Public catalogue: book types and books.
 | Written one by one so each endpoint is clear.
 */
-
-// List users. Optional filters: ?role=manager, ?search=name-or-phone, ?page=1
-Route::get('/users', [UserController::class, 'ListOfUsers'])->name('users.list');
-
-// Create a user (borrower or manager).
-Route::post('/users', [UserController::class, 'CreateUser'])->name('users.create');
-
-// Show one user.
-Route::get('/users/{user}', [UserController::class, 'ShowUser'])->name('users.show');
-
-// Update one user. PUT replaces, PATCH changes part of the data.
-Route::match(['put', 'patch'], '/users/{user}', [UserController::class, 'UpdateUser'])->name('users.update');
-
-// Delete one user. Returns 409 if the user has orders.
-Route::delete('/users/{user}', [UserController::class, 'DeleteUser'])->name('users.delete');
-
-/*
-| Book types (categories) endpoints.
-*/
-
-// List book types. Optional filter: ?search=name
 Route::get('/book-types', [BookTypeController::class, 'ListOfBookTypes'])->name('book-types.list');
-
-// Create a book type.
-Route::post('/book-types', [BookTypeController::class, 'CreateBookType'])->name('book-types.create');
-
-// Show one book type.
 Route::get('/book-types/{book_type}', [BookTypeController::class, 'ShowBookType'])->name('book-types.show');
 
-// Update one book type.
-Route::match(['put', 'patch'], '/book-types/{book_type}', [BookTypeController::class, 'UpdateBookType'])->name('book-types.update');
-
-// Delete one book type. Returns 409 if the type still has books.
-Route::delete('/book-types/{book_type}', [BookTypeController::class, 'DeleteBookType'])->name('book-types.delete');
-
-/*
-| Books endpoints.
-*/
-
-// List books. Optional filters: ?search=title-author-category, ?book_type_id=1, ?available=1, ?page=1
 Route::get('/books', [BookController::class, 'ListOfBooks'])->name('books.list');
-
-// Create a book (manager).
-Route::post('/books', [BookController::class, 'AddNewBook'])->name('books.create');
-
-// Show the details of one book.
 Route::get('/books/{book}', [BookController::class, 'ShowBook'])->name('books.show');
 
-// Update one book.
-Route::match(['put', 'patch'], '/books/{book}', [BookController::class, 'UpdateBook'])->name('books.update');
+/*
+| Authenticated endpoints shared by borrowers and managers.
+*/
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-// Delete one book. Returns 409 if the book is used in orders.
-Route::delete('/books/{book}', [BookController::class, 'DeleteBook'])->name('books.delete');
+    Route::get('/favorites', [FavoriteController::class, 'index']);
+    Route::post('/favorites', [FavoriteController::class, 'store']);
+    Route::delete('/favorites/{book}', [FavoriteController::class, 'destroy']);
+
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders/{order}', [OrderController::class, 'show']);
+    Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);
+
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+
+    Route::get('/reports/me', [ReportController::class, 'me']);
+});
+
+/*
+| Manager-only endpoints: catalogue management and user management.
+*/
+Route::middleware(['auth:sanctum', 'role:manager'])->group(function () {
+    Route::post('/users', [UserController::class, 'CreateUser'])->name('users.create');
+    Route::get('/users', [UserController::class, 'ListOfUsers'])->name('users.list');
+    Route::get('/users/{user}', [UserController::class, 'ShowUser'])->name('users.show');
+    Route::match(['put', 'patch'], '/users/{user}', [UserController::class, 'UpdateUser'])->name('users.update');
+    Route::delete('/users/{user}', [UserController::class, 'DeleteUser'])->name('users.delete');
+
+    Route::post('/book-types', [BookTypeController::class, 'CreateBookType'])->name('book-types.create');
+    Route::match(['put', 'patch'], '/book-types/{book_type}', [BookTypeController::class, 'UpdateBookType'])->name('book-types.update');
+    Route::delete('/book-types/{book_type}', [BookTypeController::class, 'DeleteBookType'])->name('book-types.delete');
+
+    Route::post('/books', [BookController::class, 'AddNewBook'])->name('books.create');
+    Route::match(['put', 'patch'], '/books/{book}', [BookController::class, 'UpdateBook'])->name('books.update');
+    Route::delete('/books/{book}', [BookController::class, 'DeleteBook'])->name('books.delete');
+
+    Route::patch('/orders/{order}/payment', [OrderController::class, 'updatePayment']);
+
+    Route::get('/reports/summary', [ReportController::class, 'summary']);
+});

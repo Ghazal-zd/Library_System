@@ -17,10 +17,14 @@ class BookTypeController extends Controller
      */
     public function ListOfBookTypes(Request $request): AnonymousResourceCollection
     {
+        $perPage = (int) $request->input('per_page', 15);
+        $perPage = max(1, min($perPage, 50));
+
         $bookTypes = BookType::query()
+            ->withCount('books')
             ->when($request->filled('search'), fn ($query) => $query->where('name', 'like', "%{$request->input('search')}%"))
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate($perPage);
 
         return BookTypeResource::collection($bookTypes);
     }
@@ -42,6 +46,8 @@ class BookTypeController extends Controller
      */
     public function ShowBookType(BookType $bookType): BookTypeResource
     {
+        $bookType->loadCount('books');
+
         return new BookTypeResource($bookType);
     }
 
