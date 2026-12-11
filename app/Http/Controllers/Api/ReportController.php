@@ -25,7 +25,8 @@ class ReportController extends Controller
         $ordersByStatus = (clone $ordersInRange)
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
-            ->pluck('total', 'status');
+            ->pluck('total', 'status')
+            ->map(fn ($total) => (int) $total);
 
         $borrowedBooks = OrderItem::query()
             ->whereHas('order', function ($query) use ($from, $to) {
@@ -63,6 +64,12 @@ class ReportController extends Controller
                 'books.title',
                 'books.author',
                 DB::raw('sum(order_items.quantity) as times_borrowed'),
+            ])
+            ->map(fn ($row) => [
+                'id' => (int) $row->id,
+                'title' => $row->title,
+                'author' => $row->author,
+                'times_borrowed' => (int) $row->times_borrowed,
             ]);
 
         $series = (clone $ordersInRange)

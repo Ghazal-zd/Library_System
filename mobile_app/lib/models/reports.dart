@@ -51,7 +51,9 @@ class TopBook {
       id: (json['id'] as num?)?.toInt() ?? 0,
       title: json['title'] as String? ?? '',
       author: json['author'] as String? ?? '',
-      timesBorrowed: (json['times_borrowed'] as num?)?.toInt() ?? 0,
+      timesBorrowed: json['times_borrowed'] is num
+          ? (json['times_borrowed'] as num).toInt()
+          : int.tryParse(json['times_borrowed']?.toString() ?? '') ?? 0,
     );
   }
 }
