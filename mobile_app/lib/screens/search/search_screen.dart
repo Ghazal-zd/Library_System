@@ -237,7 +237,7 @@ class _SortButton extends StatelessWidget {
   final String current;
   final ValueChanged<String> onSelected;
 
-  String _label(BuildContext context, String value) {
+  String _sortLabel(BuildContext context, String value) {
     return switch (value) {
       'title' => context.tr('sortTitle'),
       'price_asc' => context.tr('sortPriceAsc'),
@@ -263,7 +263,7 @@ class _SortButton extends StatelessWidget {
                   color: value == current ? AppColors.primary : null,
                 ),
                 const SizedBox(width: 8),
-                Text(_label(context, value), style: const TextStyle(fontSize: 13)),
+                Text(_sortLabel(context, value), style: const TextStyle(fontSize: 13)),
               ],
             ),
           ),
@@ -279,7 +279,7 @@ class _SortButton extends StatelessWidget {
           children: [
             const Icon(Icons.swap_vert_rounded, size: 16),
             const SizedBox(width: 4),
-            Text(_label(context, current), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+            Text(_sortLabel(context, current), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
           ],
         ),
       ),

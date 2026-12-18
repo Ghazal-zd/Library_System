@@ -25,14 +25,14 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ReportsProvider>().loadManager();
+      context.read<ReportsProvider>().loadManagerReport();
       context.read<OrdersProvider>().load();
     });
   }
 
   Future<void> _refresh() async {
     await Future.wait([
-      context.read<ReportsProvider>().loadManager(),
+      context.read<ReportsProvider>().loadManagerReport(),
       context.read<OrdersProvider>().load(),
     ]);
   }

@@ -22,7 +22,7 @@ class ReportsProvider extends ChangeNotifier {
   DateTime? get from => _from;
   DateTime? get to => _to;
 
-  Future<void> loadManager({DateTime? from, DateTime? to}) async {
+  Future<void> loadManagerReport({DateTime? from, DateTime? to}) async {
     _from = from;
     _to = to;
     _loading = true;
@@ -30,7 +30,7 @@ class ReportsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _managerReport = await _service.summary(from: from, to: to);
+      _managerReport = await _service.fetchManagerReport(from: from, to: to);
     } catch (error) {
       _error = error.toString();
     } finally {
@@ -39,7 +39,7 @@ class ReportsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> loadMine({DateTime? from, DateTime? to}) async {
+  Future<void> loadBorrowerReport({DateTime? from, DateTime? to}) async {
     _from = from;
     _to = to;
     _loading = true;
@@ -47,7 +47,7 @@ class ReportsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _borrowerReport = await _service.me(from: from, to: to);
+      _borrowerReport = await _service.fetchBorrowerReport(from: from, to: to);
     } catch (error) {
       _error = error.toString();
     } finally {

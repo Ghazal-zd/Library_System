@@ -35,9 +35,6 @@ class Book extends Model
         ];
     }
 
-    /**
-     * Check if at least one copy is available for borrowing.
-     */
     public function isAvailable(): bool
     {
         return $this->quantity > 0;

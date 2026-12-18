@@ -13,7 +13,7 @@ class NotificationsService {
 
   final ApiClient _client;
 
-  Future<NotificationsResult> fetch({bool unreadOnly = false}) async {
+  Future<NotificationsResult> fetchNotifications({bool unreadOnly = false}) async {
     final json = await _client.get('/notifications', query: {'unread': unreadOnly ? 1 : null});
     final data = (json['data'] as List?) ?? const [];
     final meta = json['meta'] as Map<String, dynamic>? ?? const {};

@@ -42,7 +42,7 @@ class AppTheme {
       error: AppColors.danger,
     );
 
-    return _base(scheme).copyWith(
+    return _baseTheme(scheme).copyWith(
       scaffoldBackgroundColor: AppColors.paper,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -63,7 +63,7 @@ class AppTheme {
       error: const Color(0xFFFF8A80),
     );
 
-    return _base(scheme).copyWith(
+    return _baseTheme(scheme).copyWith(
       scaffoldBackgroundColor: const Color(0xFF101917),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -75,7 +75,7 @@ class AppTheme {
     );
   }
 
-  static ThemeData _base(ColorScheme scheme) {
+  static ThemeData _baseTheme(ColorScheme scheme) {
     final isDark = scheme.brightness == Brightness.dark;
     final cardColor = isDark ? const Color(0xFF1A2623) : Colors.white;
 

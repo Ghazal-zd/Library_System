@@ -31,7 +31,7 @@ class OrderController extends Controller
         Order::STATUS_ACTIVE => [Order::STATUS_COMPLETED],
     ];
 
-    public function index(Request $request): JsonResponse
+    public function listOrders(Request $request): JsonResponse
     {
         $user = $request->user();
 
@@ -93,7 +93,7 @@ class OrderController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function createOrder(Request $request): JsonResponse
     {
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:20'],
@@ -159,7 +159,7 @@ class OrderController extends Controller
 
             $order->orderItems()->createMany($items);
 
-            $this->notifyManagers($order, $user);
+            $this->notifyManagersAboutNewOrder($order, $user);
 
             return $order;
         });
@@ -169,23 +169,23 @@ class OrderController extends Controller
         return response()->json(['data' => new OrderResource($order)], 201);
     }
 
-    public function show(Request $request, Order $order): JsonResponse
+    public function showOrder(Request $request, Order $order): JsonResponse
     {
-        $this->authorizeView($request, $order);
+        $this->ensureCanViewOrder($request, $order);
 
         $order->load(['orderItems.book.bookType', 'user'])->loadCount('orderItems');
 
         return response()->json(['data' => new OrderResource($order)]);
     }
 
-    public function updateStatus(Request $request, Order $order): JsonResponse
+    public function changeOrderStatus(Request $request, Order $order): JsonResponse
     {
         $data = $request->validate([
             'status' => ['required', Rule::in(Order::STATUSES)],
         ]);
 
         $user = $request->user();
-        $this->authorizeView($request, $order);
+        $this->ensureCanViewOrder($request, $order);
 
         if ($order->status === $data['status']) {
             return response()->json(['data' => new OrderResource($order->load(['orderItems.book.bookType', 'user']))]);
@@ -203,17 +203,17 @@ class OrderController extends Controller
             $order->load('orderItems');
 
             if ($data['status'] === Order::STATUS_APPROVED) {
-                $this->reserveStock($order);
+                $this->reserveBookStock($order);
             }
 
             if ($data['status'] === Order::STATUS_COMPLETED) {
-                $this->releaseStock($order);
+                $this->releaseBookStock($order);
             }
 
             $order->update(['status' => $data['status']]);
         });
 
-        $this->notifyBorrower(
+        $this->notifyBorrowerAboutOrder(
             $order,
             'order_status',
             "Order #{$order->id} status changed to {$order->status}.",
@@ -225,7 +225,7 @@ class OrderController extends Controller
         return response()->json(['data' => new OrderResource($order)]);
     }
 
-    public function updatePayment(Request $request, Order $order): JsonResponse
+    public function updatePaymentStatus(Request $request, Order $order): JsonResponse
     {
         $data = $request->validate([
             'payment_status' => ['required', Rule::in([Order::PAYMENT_PAID, Order::PAYMENT_UNPAID])],
@@ -233,7 +233,7 @@ class OrderController extends Controller
 
         $order->update(['payment_status' => $data['payment_status']]);
 
-        $this->notifyBorrower(
+        $this->notifyBorrowerAboutOrder(
             $order,
             'payment_status',
             "Payment for order #{$order->id} is now {$order->payment_status}.",
@@ -245,7 +245,7 @@ class OrderController extends Controller
         return response()->json(['data' => new OrderResource($order)]);
     }
 
-    private function authorizeView(Request $request, Order $order): void
+    private function ensureCanViewOrder(Request $request, Order $order): void
     {
         $user = $request->user();
 
@@ -256,7 +256,7 @@ class OrderController extends Controller
         );
     }
 
-    private function reserveStock(Order $order): void
+    private function reserveBookStock(Order $order): void
     {
         foreach ($order->orderItems as $item) {
             $book = Book::query()->lockForUpdate()->find($item->book_id);
@@ -271,7 +271,7 @@ class OrderController extends Controller
         }
     }
 
-    private function releaseStock(Order $order): void
+    private function releaseBookStock(Order $order): void
     {
         foreach ($order->orderItems as $item) {
             Book::whereKey($item->book_id)->increment('quantity', $item->quantity);
@@ -282,7 +282,7 @@ class OrderController extends Controller
         }
     }
 
-    private function notifyManagers(Order $order, User $borrower): void
+    private function notifyManagersAboutNewOrder(Order $order, User $borrower): void
     {
         $managers = User::query()->where('role', User::ROLE_MANAGER)->pluck('id');
 
@@ -302,7 +302,7 @@ class OrderController extends Controller
         }
     }
 
-    private function notifyBorrower(Order $order, string $type, string $message, array $data): void
+    private function notifyBorrowerAboutOrder(Order $order, string $type, string $message, array $data): void
     {
         Notification::create([
             'user_id' => $order->user_id,

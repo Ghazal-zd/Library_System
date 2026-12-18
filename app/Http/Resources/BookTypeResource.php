@@ -11,8 +11,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class BookTypeResource extends JsonResource
 {
     /**
-     * Shape the book type data that goes to the client.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array

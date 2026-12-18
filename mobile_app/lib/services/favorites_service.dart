@@ -12,11 +12,11 @@ class FavoritesService {
     return data.whereType<Map<String, dynamic>>().map(Book.fromJson).toList();
   }
 
-  Future<void> add(int bookId) async {
+  Future<void> addFavorite(int bookId) async {
     await _client.post('/favorites', body: {'book_id': bookId});
   }
 
-  Future<void> remove(int bookId) async {
+  Future<void> removeFavorite(int bookId) async {
     await _client.delete('/favorites/$bookId');
   }
 }

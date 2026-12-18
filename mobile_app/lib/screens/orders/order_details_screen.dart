@@ -30,10 +30,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _loadOrder();
   }
 
-  Future<void> _load() async {
+  Future<void> _loadOrder() async {
     setState(() {
       _loading = true;
       _error = null;
@@ -127,7 +127,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     if (_error != null || order == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: ErrorView(message: _error ?? context.tr('somethingWentWrong'), onRetry: _load),
+        body: ErrorView(message: _error ?? context.tr('somethingWentWrong'), onRetry: _loadOrder),
       );
     }
 
@@ -138,12 +138,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: context.tr('retry')),
+          IconButton(onPressed: _loadOrder, icon: const Icon(Icons.refresh_rounded), tooltip: context.tr('retry')),
           const SizedBox(width: 4),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: _loadOrder,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [

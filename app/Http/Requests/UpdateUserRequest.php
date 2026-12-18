@@ -8,17 +8,12 @@ use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
-    /**
-     * User update is handled by the controller rules only,
-     * access control (manager or owner) comes in the auth phase.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Validation rules for updating a user.
      * Every field is optional so a partial update is allowed.
      *
      * @return array<string, mixed>

@@ -64,9 +64,6 @@ class Order extends Model
         ];
     }
 
-    /**
-     * Check if the order can move to the given status.
-     */
     public function canChangeStatusTo(string $status): bool
     {
         return in_array($status, self::ALLOWED_TRANSITIONS[$this->status] ?? [], true);

@@ -13,12 +13,7 @@ use Illuminate\Validation\Rule;
 
 class BookController extends Controller
 {
-    /**
-     * List books with the filters used by the mobile app:
-     * search (title, author or category name), book_type_id,
-     * availability and sorting.
-     */
-    public function ListOfBooks(Request $request): AnonymousResourceCollection
+    public function listBooks(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -57,10 +52,7 @@ class BookController extends Controller
         return BookResource::collection($books);
     }
 
-    /**
-     * Create a new book (manager task).
-     */
-    public function AddNewBook(StoreBookRequest $request): JsonResponse
+    public function createBook(StoreBookRequest $request): JsonResponse
     {
         $book = Book::create($request->validated());
 
@@ -69,10 +61,7 @@ class BookController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Show the details of one book.
-     */
-    public function ShowBook(Request $request, Book $book): BookResource
+    public function showBook(Request $request, Book $book): BookResource
     {
         $book->load('bookType');
         $this->markFavorites($request, [$book]);
@@ -80,10 +69,7 @@ class BookController extends Controller
         return new BookResource($book);
     }
 
-    /**
-     * Update the given book.
-     */
-    public function UpdateBook(UpdateBookRequest $request, Book $book): BookResource
+    public function updateBook(UpdateBookRequest $request, Book $book): BookResource
     {
         $book->update($request->validated());
 
@@ -91,10 +77,9 @@ class BookController extends Controller
     }
 
     /**
-     * Delete the given book.
      * A book that appears in borrow orders is kept, because orders reference it.
      */
-    public function DeleteBook(Book $book): JsonResponse
+    public function deleteBook(Book $book): JsonResponse
     {
         if ($book->orderItems()->exists()) {
             return response()->json([

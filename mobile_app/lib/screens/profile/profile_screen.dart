@@ -38,11 +38,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final auth = context.read<AuthProvider>();
       final reports = context.read<ReportsProvider>();
       if (auth.isManager) {
-        if (reports.managerReport == null) reports.loadManager();
+        if (reports.managerReport == null) reports.loadManagerReport();
       } else {
         if (reports.borrowerReport == null) {
           final range = _currentBorrowerRange();
-          reports.loadMine(from: range.start, to: range.end);
+          reports.loadBorrowerReport(from: range.start, to: range.end);
         }
       }
     });
@@ -63,7 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _borrowerCustomRange = null;
     });
     final range = _currentBorrowerRange();
-    context.read<ReportsProvider>().loadMine(from: range.start, to: range.end);
+    context.read<ReportsProvider>().loadBorrowerReport(from: range.start, to: range.end);
   }
 
   Future<void> _pickBorrowerRange() async {
@@ -81,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (picked == null || !mounted) return;
 
     setState(() => _borrowerCustomRange = picked);
-    context.read<ReportsProvider>().loadMine(from: picked.start, to: picked.end);
+    context.read<ReportsProvider>().loadBorrowerReport(from: picked.start, to: picked.end);
   }
 
   String _borrowerRangeLabel(BuildContext context) {

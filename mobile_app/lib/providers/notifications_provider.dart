@@ -25,7 +25,7 @@ class NotificationsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _service.fetch();
+      final result = await _service.fetchNotifications();
       _items = result.items;
       _unreadCount = result.unreadCount;
     } catch (error) {

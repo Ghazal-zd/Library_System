@@ -23,17 +23,17 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 | Public catalogue: book types and books.
 | Written one by one so each endpoint is clear.
 */
-Route::get('/book-types', [BookTypeController::class, 'ListOfBookTypes'])->name('book-types.list');
-Route::get('/book-types/{book_type}', [BookTypeController::class, 'ShowBookType'])->name('book-types.show');
+Route::get('/book-types', [BookTypeController::class, 'listBookTypes'])->name('book-types.list');
+Route::get('/book-types/{book_type}', [BookTypeController::class, 'showBookType'])->name('book-types.show');
 
-Route::get('/books', [BookController::class, 'ListOfBooks'])->name('books.list');
-Route::get('/books/{book}', [BookController::class, 'ShowBook'])->name('books.show');
+Route::get('/books', [BookController::class, 'listBooks'])->name('books.list');
+Route::get('/books/{book}', [BookController::class, 'showBook'])->name('books.show');
 
 /*
 | Authenticated endpoints shared by borrowers and managers.
 */
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::get('/auth/me', [AuthController::class, 'currentUser']);
     Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
@@ -41,10 +41,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/favorites', [FavoriteController::class, 'store']);
     Route::delete('/favorites/{book}', [FavoriteController::class, 'destroy']);
 
-    Route::get('/orders', [OrderController::class, 'index']);
-    Route::post('/orders', [OrderController::class, 'store']);
-    Route::get('/orders/{order}', [OrderController::class, 'show']);
-    Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);
+    Route::get('/orders', [OrderController::class, 'listOrders']);
+    Route::post('/orders', [OrderController::class, 'createOrder']);
+    Route::get('/orders/{order}', [OrderController::class, 'showOrder']);
+    Route::patch('/orders/{order}/status', [OrderController::class, 'changeOrderStatus']);
 
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
@@ -53,7 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
     Route::delete('/notifications/{notification}', [NotificationController::class, 'destroy']);
 
-    Route::get('/reports/me', [ReportController::class, 'me']);
+    Route::get('/reports/me', [ReportController::class, 'borrowerSummary']);
 });
 
 /*
@@ -61,26 +61,26 @@ Route::middleware('auth:sanctum')->group(function () {
 | and the manager report.
 */
 Route::middleware(['auth:sanctum', 'role:manager'])->group(function () {
-    Route::post('/users', [UserController::class, 'CreateUser'])->name('users.create');
-    Route::get('/users', [UserController::class, 'ListOfUsers'])->name('users.list');
-    Route::get('/users/{user}', [UserController::class, 'ShowUser'])->name('users.show');
-    Route::match(['put', 'patch'], '/users/{user}', [UserController::class, 'UpdateUser'])->name('users.update');
-    Route::delete('/users/{user}', [UserController::class, 'DeleteUser'])->name('users.delete');
+    Route::post('/users', [UserController::class, 'createUser'])->name('users.create');
+    Route::get('/users', [UserController::class, 'listUsers'])->name('users.list');
+    Route::get('/users/{user}', [UserController::class, 'showUser'])->name('users.show');
+    Route::match(['put', 'patch'], '/users/{user}', [UserController::class, 'updateUser'])->name('users.update');
+    Route::delete('/users/{user}', [UserController::class, 'deleteUser'])->name('users.delete');
 
-    Route::post('/book-types', [BookTypeController::class, 'CreateBookType'])->name('book-types.create');
-    Route::match(['put', 'patch'], '/book-types/{book_type}', [BookTypeController::class, 'UpdateBookType'])->name('book-types.update');
-    Route::delete('/book-types/{book_type}', [BookTypeController::class, 'DeleteBookType'])->name('book-types.delete');
+    Route::post('/book-types', [BookTypeController::class, 'createBookType'])->name('book-types.create');
+    Route::match(['put', 'patch'], '/book-types/{book_type}', [BookTypeController::class, 'updateBookType'])->name('book-types.update');
+    Route::delete('/book-types/{book_type}', [BookTypeController::class, 'deleteBookType'])->name('book-types.delete');
 
-    Route::post('/books', [BookController::class, 'AddNewBook'])->name('books.create');
-    Route::match(['put', 'patch'], '/books/{book}', [BookController::class, 'UpdateBook'])->name('books.update');
-    Route::delete('/books/{book}', [BookController::class, 'DeleteBook'])->name('books.delete');
+    Route::post('/books', [BookController::class, 'createBook'])->name('books.create');
+    Route::match(['put', 'patch'], '/books/{book}', [BookController::class, 'updateBook'])->name('books.update');
+    Route::delete('/books/{book}', [BookController::class, 'deleteBook'])->name('books.delete');
 
-    Route::patch('/orders/{order}/payment', [OrderController::class, 'updatePayment']);
+    Route::patch('/orders/{order}/payment', [OrderController::class, 'updatePaymentStatus']);
 
-    Route::get('/orders/{order}/items', [OrderItemController::class, 'ListOfOrderItems'])->name('orders.items.list');
-    Route::post('/orders/{order}/items', [OrderItemController::class, 'AddNewOrderItem'])->name('orders.items.create');
-    Route::match(['put', 'patch'], '/orders/{order}/items/{item}', [OrderItemController::class, 'UpdateOrderItem'])->name('orders.items.update');
-    Route::delete('/orders/{order}/items/{item}', [OrderItemController::class, 'DeleteOrderItem'])->name('orders.items.delete');
+    Route::get('/orders/{order}/items', [OrderItemController::class, 'listOrderItems'])->name('orders.items.list');
+    Route::post('/orders/{order}/items', [OrderItemController::class, 'createOrderItem'])->name('orders.items.create');
+    Route::match(['put', 'patch'], '/orders/{order}/items/{item}', [OrderItemController::class, 'updateOrderItem'])->name('orders.items.update');
+    Route::delete('/orders/{order}/items/{item}', [OrderItemController::class, 'deleteOrderItem'])->name('orders.items.delete');
 
-    Route::get('/reports/summary', [ReportController::class, 'summary']);
+    Route::get('/reports/summary', [ReportController::class, 'managerSummary']);
 });

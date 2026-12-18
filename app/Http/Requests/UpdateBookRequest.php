@@ -6,16 +6,12 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateBookRequest extends FormRequest
 {
-    /**
-     * Access control (manager only) comes in the auth phase.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Validation rules for updating a book.
      * Every field is optional so a partial update is allowed.
      *
      * @return array<string, mixed>

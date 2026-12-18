@@ -8,17 +8,12 @@ use Illuminate\Validation\Rule;
 
 class UpdateBookTypeRequest extends FormRequest
 {
-    /**
-     * Access control (manager only) comes in the auth phase.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Validation rules for updating a book type.
-     *
      * @return array<string, mixed>
      */
     public function rules(): array

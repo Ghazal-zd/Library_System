@@ -33,10 +33,10 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _loadBook();
   }
 
-  Future<void> _load() async {
+  Future<void> _loadBook() async {
     setState(() {
       _loading = true;
       _error = null;
@@ -71,7 +71,7 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
     if (_error != null || _book == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: ErrorView(message: _error ?? context.tr('somethingWentWrong'), onRetry: _load),
+        body: ErrorView(message: _error ?? context.tr('somethingWentWrong'), onRetry: _loadBook),
       );
     }
 

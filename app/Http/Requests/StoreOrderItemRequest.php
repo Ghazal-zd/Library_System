@@ -8,17 +8,12 @@ use Illuminate\Validation\Validator;
 
 class StoreOrderItemRequest extends FormRequest
 {
-    /**
-     * Access control comes in the auth phase.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Validation rules for adding a book to an order.
-     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -32,8 +27,6 @@ class StoreOrderItemRequest extends FormRequest
     }
 
     /**
-     * Refuse a quantity larger than the stock.
-     *
      * @return array<int, callable>
      */
     public function after(): array

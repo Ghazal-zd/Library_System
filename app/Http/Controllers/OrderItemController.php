@@ -18,18 +18,12 @@ class OrderItemController extends Controller
     {
     }
 
-    /**
-     * List the books of one order.
-     */
-    public function ListOfOrderItems(Order $order): AnonymousResourceCollection
+    public function listOrderItems(Order $order): AnonymousResourceCollection
     {
         return OrderItemResource::collection($order->items()->with('book')->get());
     }
 
-    /**
-     * Add a book to an order and raise the order total.
-     */
-    public function AddNewOrderItem(StoreOrderItemRequest $request, Order $order): JsonResponse
+    public function createOrderItem(StoreOrderItemRequest $request, Order $order): JsonResponse
     {
         $item = $this->orderService->addItem($order, $request->validated());
 
@@ -38,20 +32,14 @@ class OrderItemController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Change the quantity or the dates of one book in an order.
-     */
-    public function UpdateOrderItem(UpdateOrderItemRequest $request, Order $order, OrderItem $item): OrderItemResource
+    public function updateOrderItem(UpdateOrderItemRequest $request, Order $order, OrderItem $item): OrderItemResource
     {
         $this->ensureItemBelongsToOrder($order, $item);
 
         return new OrderItemResource($this->orderService->updateItem($item, $request->validated()));
     }
 
-    /**
-     * Remove a book from an order and lower the order total.
-     */
-    public function DeleteOrderItem(Order $order, OrderItem $item): JsonResponse
+    public function deleteOrderItem(Order $order, OrderItem $item): JsonResponse
     {
         $this->ensureItemBelongsToOrder($order, $item);
 
@@ -60,9 +48,6 @@ class OrderItemController extends Controller
         return response()->json(status: 204);
     }
 
-    /**
-     * Return 404 when the item belongs to another order.
-     */
     private function ensureItemBelongsToOrder(Order $order, OrderItem $item): void
     {
         if ($item->order_id !== $order->id) {

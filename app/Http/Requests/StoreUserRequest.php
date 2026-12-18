@@ -8,18 +8,12 @@ use Illuminate\Validation\Rule;
 
 class StoreUserRequest extends FormRequest
 {
-    /**
-     * User creation is handled by the controller rules only,
-     * access control (manager only) comes in the auth phase.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Validation rules for creating a user.
-     *
      * @return array<string, mixed>
      */
     public function rules(): array

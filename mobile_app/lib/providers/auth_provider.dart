@@ -50,7 +50,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _user = await authService.me();
+      _user = await authService.fetchCurrentUser();
       await storage.saveUser(_user!.toJson());
       _status = AuthStatus.authenticated;
     } on ApiException catch (error) {
@@ -64,7 +64,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> login({required String phone, required String password}) async {
-    return _run(() async {
+    return _runAuthAction(() async {
       final session = await authService.login(phone: phone, password: password);
       await _applySession(session);
     });
@@ -76,7 +76,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String role,
   }) async {
-    return _run(() async {
+    return _runAuthAction(() async {
       final session = await authService.register(
         fullName: fullName,
         phone: phone,
@@ -88,7 +88,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> updateProfile({String? fullName, String? phone, String? password}) async {
-    return _run(() async {
+    return _runAuthAction(() async {
       _user = await authService.updateProfile(
         fullName: fullName,
         phone: phone,
@@ -108,7 +108,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> _run(Future<void> Function() action) async {
+  Future<bool> _runAuthAction(Future<void> Function() action) async {
     _busy = true;
     _error = null;
     notifyListeners();

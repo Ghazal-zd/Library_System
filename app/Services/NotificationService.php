@@ -19,7 +19,7 @@ class NotificationService
      */
     public function notifyOrderApproved(Order $order): void
     {
-        $this->store(
+        $this->createNotification(
             userId: $order->user_id,
             orderId: $order->id,
             orderItemId: null,
@@ -33,7 +33,7 @@ class NotificationService
      */
     public function notifyOrderRejected(Order $order): void
     {
-        $this->store(
+        $this->createNotification(
             userId: $order->user_id,
             orderId: $order->id,
             orderItemId: null,
@@ -51,7 +51,7 @@ class NotificationService
         $firstDueDate = $order->items->min('due_date');
         $dueDate = $firstDueDate ? Carbon::parse($firstDueDate)->toDateString() : 'the due date';
 
-        $this->store(
+        $this->createNotification(
             userId: $order->user_id,
             orderId: $order->id,
             orderItemId: null,
@@ -67,7 +67,7 @@ class NotificationService
     {
         $fine = $this->formatMoney($order->items->sum(fn (OrderItem $item) => $item->fine()));
 
-        $this->store(
+        $this->createNotification(
             userId: $order->user_id,
             orderId: $order->id,
             orderItemId: null,
@@ -104,7 +104,7 @@ class NotificationService
                     default => null,
                 };
 
-                if ($type !== null && $this->storeForItem($item, $type)) {
+                if ($type !== null && $this->createItemReminder($item, $type)) {
                     $created++;
                 }
             });
@@ -112,10 +112,7 @@ class NotificationService
         return $created;
     }
 
-    /**
-     * Build the reminder message and save it when it is new.
-     */
-    private function storeForItem(OrderItem $item, string $type): bool
+    private function createItemReminder(OrderItem $item, string $type): bool
     {
         if ($this->reminderAlreadySent($item, $type)) {
             return false;
@@ -144,7 +141,7 @@ class NotificationService
             $data['fine'] = $item->fine();
         }
 
-        $this->store(
+        $this->createNotification(
             userId: $item->order->user_id,
             orderId: $orderId,
             orderItemId: $item->id,
@@ -167,9 +164,6 @@ class NotificationService
         return "Order #{$orderId}: \"{$title}\" must be returned in {$left} ({$dueDate}).";
     }
 
-    /**
-     * A reminder exists already when the item has the same type.
-     */
     private function reminderAlreadySent(OrderItem $item, string $type): bool
     {
         return Notification::query()
@@ -178,10 +172,7 @@ class NotificationService
             ->exists();
     }
 
-    /**
-     * Save one notification row.
-     */
-    private function store(int $userId, ?int $orderId, ?int $orderItemId, string $type, string $message, array $data = []): void
+    private function createNotification(int $userId, ?int $orderId, ?int $orderItemId, string $type, string $message, array $data = []): void
     {
         Notification::create([
             'user_id' => $userId,

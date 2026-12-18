@@ -11,9 +11,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class UserResource extends JsonResource
 {
     /**
-     * Shape the user data that goes to the client.
-     * The password is never included because the model hides it.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array

@@ -12,10 +12,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class UserController extends Controller
 {
-    /**
-     * List users with an optional filter by role and name.
-     */
-    public function ListOfUsers(Request $request): AnonymousResourceCollection
+    public function listUsers(Request $request): AnonymousResourceCollection
     {
         $perPage = (int) $request->input('per_page', 15);
         $perPage = max(1, min($perPage, 50));
@@ -34,11 +31,7 @@ class UserController extends Controller
         return UserResource::collection($users);
     }
 
-    /**
-     * Create a new user (borrower or manager).
-     * The password is hashed by the model cast.
-     */
-    public function CreateUser(StoreUserRequest $request): JsonResponse
+    public function createUser(StoreUserRequest $request): JsonResponse
     {
         $user = User::create($request->validated());
 
@@ -47,18 +40,12 @@ class UserController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Show one user.
-     */
-    public function ShowUser(User $user): UserResource
+    public function showUser(User $user): UserResource
     {
         return new UserResource($user);
     }
 
-    /**
-     * Update the given user fields.
-     */
-    public function UpdateUser(UpdateUserRequest $request, User $user): UserResource
+    public function updateUser(UpdateUserRequest $request, User $user): UserResource
     {
         $user->update($request->validated());
 
@@ -66,10 +53,9 @@ class UserController extends Controller
     }
 
     /**
-     * Delete the given user.
      * Users with borrow orders are kept because orders reference them.
      */
-    public function DeleteUser(User $user): JsonResponse
+    public function deleteUser(User $user): JsonResponse
     {
         if ($user->orders()->exists()) {
             return response()->json([

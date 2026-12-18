@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\OrderItem;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,8 +20,6 @@ class OrderService
     }
 
     /**
-     * Create an order with its items and the calculated totals.
-     *
      * @param  array<string, mixed>  $data
      */
     public function createOrder(array $data): Order
@@ -47,8 +46,6 @@ class OrderService
     }
 
     /**
-     * Add one book to an existing order.
-     *
      * @param  array<string, mixed>  $data
      */
     public function addItem(Order $order, array $data): OrderItem
@@ -66,8 +63,6 @@ class OrderService
     }
 
     /**
-     * Change the quantity or the dates of one order item.
-     *
      * @param  array<string, mixed>  $data
      */
     public function updateItem(OrderItem $item, array $data): OrderItem
@@ -83,7 +78,7 @@ class OrderService
 
             $borrowDate = $data['borrow_date'] ?? $item->borrow_date->toDateString();
             $dueDate = $data['due_date'] ?? $item->due_date->toDateString();
-            $days = (int) abs(\Illuminate\Support\Carbon::parse($borrowDate)->diffInDays(\Illuminate\Support\Carbon::parse($dueDate)));
+            $days = (int) abs(Carbon::parse($borrowDate)->diffInDays(Carbon::parse($dueDate)));
 
             $item->update([
                 'book_id' => $book->id,
@@ -101,7 +96,6 @@ class OrderService
     }
 
     /**
-     * Remove one book from an order.
      * The last item is kept, because an order without books makes no sense.
      */
     public function deleteItem(OrderItem $item): void
@@ -121,9 +115,6 @@ class OrderService
         });
     }
 
-    /**
-     * Move the order to a new status and apply the stock effects.
-     */
     public function changeStatus(Order $order, string $status): Order
     {
         if (! $order->canChangeStatusTo($status)) {
@@ -154,9 +145,6 @@ class OrderService
         return $order;
     }
 
-    /**
-     * Send the notification that belongs to the new status.
-     */
     private function notifyStatusChange(Order $order, string $status): void
     {
         switch ($status) {
@@ -187,8 +175,8 @@ class OrderService
 
         $this->ensureStock($book, $quantity);
 
-        $borrowDate = \Illuminate\Support\Carbon::parse($data['borrow_date']);
-        $dueDate = \Illuminate\Support\Carbon::parse($data['due_date']);
+        $borrowDate = Carbon::parse($data['borrow_date']);
+        $dueDate = Carbon::parse($data['due_date']);
         $days = (int) abs($borrowDate->diffInDays($dueDate));
 
         return $order->items()->create([
@@ -201,9 +189,6 @@ class OrderService
         ]);
     }
 
-    /**
-     * Sum the item totals into the order total.
-     */
     private function recalculateTotal(Order $order): void
     {
         $order->update([

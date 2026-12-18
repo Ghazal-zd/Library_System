@@ -6,17 +6,12 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreBookRequest extends FormRequest
 {
-    /**
-     * Access control (manager only) comes in the auth phase.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Validation rules for creating a book.
-     *
      * @return array<string, mixed>
      */
     public function rules(): array

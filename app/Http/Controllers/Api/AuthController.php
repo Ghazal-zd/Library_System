@@ -56,7 +56,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function me(Request $request): JsonResponse
+    public function currentUser(Request $request): JsonResponse
     {
         return response()->json([
             'data' => new UserResource($request->user()),

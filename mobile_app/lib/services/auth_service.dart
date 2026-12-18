@@ -25,7 +25,7 @@ class AuthService {
       'password': password,
       'role': role,
     });
-    return _sessionFrom(json);
+    return _sessionFromJson(json);
   }
 
   Future<AuthSession> login({required String phone, required String password}) async {
@@ -33,10 +33,10 @@ class AuthService {
       'phone': phone,
       'password': password,
     });
-    return _sessionFrom(json);
+    return _sessionFromJson(json);
   }
 
-  Future<AppUser> me() async {
+  Future<AppUser> fetchCurrentUser() async {
     final json = await _client.get('/auth/me');
     return AppUser.fromJson(json['data'] as Map<String, dynamic>);
   }
@@ -58,7 +58,7 @@ class AuthService {
     await _client.post('/auth/logout');
   }
 
-  AuthSession _sessionFrom(dynamic json) {
+  AuthSession _sessionFromJson(dynamic json) {
     final map = json as Map<String, dynamic>;
     return AuthSession(
       token: map['token'] as String? ?? '',

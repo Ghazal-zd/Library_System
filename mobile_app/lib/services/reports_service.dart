@@ -6,17 +6,17 @@ class ReportsService {
 
   final ApiClient _client;
 
-  Future<ManagerReport> summary({DateTime? from, DateTime? to}) async {
-    final json = await _client.get('/reports/summary', query: _range(from, to));
+  Future<ManagerReport> fetchManagerReport({DateTime? from, DateTime? to}) async {
+    final json = await _client.get('/reports/summary', query: _dateRangeQuery(from, to));
     return ManagerReport.fromJson(json['data'] as Map<String, dynamic>);
   }
 
-  Future<BorrowerReport> me({DateTime? from, DateTime? to}) async {
-    final json = await _client.get('/reports/me', query: _range(from, to));
+  Future<BorrowerReport> fetchBorrowerReport({DateTime? from, DateTime? to}) async {
+    final json = await _client.get('/reports/me', query: _dateRangeQuery(from, to));
     return BorrowerReport.fromJson(json['data'] as Map<String, dynamic>);
   }
 
-  Map<String, dynamic> _range(DateTime? from, DateTime? to) {
+  Map<String, dynamic> _dateRangeQuery(DateTime? from, DateTime? to) {
     String? format(DateTime? date) {
       if (date == null) return null;
       final month = date.month.toString().padLeft(2, '0');

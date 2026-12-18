@@ -54,9 +54,6 @@ class User extends Authenticatable
         ];
     }
 
-    /**
-     * Check if the user is a library manager.
-     */
     public function isManager(): bool
     {
         return $this->role === self::ROLE_MANAGER;

@@ -26,7 +26,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ReportsProvider>().loadManager();
+      if (mounted) context.read<ReportsProvider>().loadManagerReport();
     });
   }
 
@@ -37,7 +37,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       _presetDays = days;
       _customRange = null;
     });
-    context.read<ReportsProvider>().loadManager(from: from, to: to);
+    context.read<ReportsProvider>().loadManagerReport(from: from, to: to);
   }
 
   Future<void> _pickCustomRange() async {
@@ -59,15 +59,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
       _customRange = picked;
       _presetDays = 0;
     });
-    provider.loadManager(from: picked.start, to: picked.end);
+    provider.loadManagerReport(from: picked.start, to: picked.end);
   }
 
   Future<void> _refresh() {
     if (_customRange != null) {
-      return context.read<ReportsProvider>().loadManager(from: _customRange!.start, to: _customRange!.end);
+      return context.read<ReportsProvider>().loadManagerReport(from: _customRange!.start, to: _customRange!.end);
     }
     final to = DateTime.now();
-    return context.read<ReportsProvider>().loadManager(
+    return context.read<ReportsProvider>().loadManagerReport(
       from: to.subtract(Duration(days: _presetDays - 1)),
       to: to,
     );

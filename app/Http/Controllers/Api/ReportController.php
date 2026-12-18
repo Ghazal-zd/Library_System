@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
 {
-    public function summary(Request $request): JsonResponse
+    public function managerSummary(Request $request): JsonResponse
     {
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveDateRange($request);
 
         $ordersInRange = Order::query()
             ->whereDate('order_date', '>=', $from)
@@ -111,9 +111,9 @@ class ReportController extends Controller
         ]);
     }
 
-    public function me(Request $request): JsonResponse
+    public function borrowerSummary(Request $request): JsonResponse
     {
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->resolveDateRange($request);
         $user = $request->user();
 
         $ordersInRange = Order::query()
@@ -179,7 +179,7 @@ class ReportController extends Controller
     /**
      * @return array{0: string, 1: string}
      */
-    private function range(Request $request): array
+    private function resolveDateRange(Request $request): array
     {
         $data = $request->validate([
             'from' => ['nullable', 'date'],

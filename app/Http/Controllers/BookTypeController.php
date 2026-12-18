@@ -12,10 +12,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class BookTypeController extends Controller
 {
-    /**
-     * List all book types (categories), sorted by name.
-     */
-    public function ListOfBookTypes(Request $request): AnonymousResourceCollection
+    public function listBookTypes(Request $request): AnonymousResourceCollection
     {
         $perPage = (int) $request->input('per_page', 15);
         $perPage = max(1, min($perPage, 50));
@@ -29,10 +26,7 @@ class BookTypeController extends Controller
         return BookTypeResource::collection($bookTypes);
     }
 
-    /**
-     * Create a new book type.
-     */
-    public function CreateBookType(StoreBookTypeRequest $request): JsonResponse
+    public function createBookType(StoreBookTypeRequest $request): JsonResponse
     {
         $bookType = BookType::create($request->validated());
 
@@ -41,20 +35,14 @@ class BookTypeController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Show one book type.
-     */
-    public function ShowBookType(BookType $bookType): BookTypeResource
+    public function showBookType(BookType $bookType): BookTypeResource
     {
         $bookType->loadCount('books');
 
         return new BookTypeResource($bookType);
     }
 
-    /**
-     * Update the given book type.
-     */
-    public function UpdateBookType(UpdateBookTypeRequest $request, BookType $bookType): BookTypeResource
+    public function updateBookType(UpdateBookTypeRequest $request, BookType $bookType): BookTypeResource
     {
         $bookType->update($request->validated());
 
@@ -62,10 +50,9 @@ class BookTypeController extends Controller
     }
 
     /**
-     * Delete the given book type.
      * A type that still has books is kept, because books reference it.
      */
-    public function DeleteBookType(BookType $bookType): JsonResponse
+    public function deleteBookType(BookType $bookType): JsonResponse
     {
         if ($bookType->books()->exists()) {
             return response()->json([

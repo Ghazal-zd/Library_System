@@ -8,16 +8,12 @@ use Illuminate\Validation\Validator;
 
 class UpdateOrderItemRequest extends FormRequest
 {
-    /**
-     * Access control comes in the auth phase.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Validation rules for changing one order item.
      * Every field is optional so a partial update is allowed.
      *
      * @return array<string, mixed>
@@ -33,8 +29,6 @@ class UpdateOrderItemRequest extends FormRequest
     }
 
     /**
-     * Check the merged values: the dates order and the stock.
-     *
      * @return array<int, callable>
      */
     public function after(): array
