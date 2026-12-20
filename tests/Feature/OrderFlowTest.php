@@ -92,7 +92,7 @@ class OrderFlowTest extends TestCase
     }
 
     /**
-     * Approving lowers the stock, completing puts it back.
+     * Handing out lowers the stock, completing puts it back.
      */
     public function test_approving_and_completing_change_the_stock(): void
     {
@@ -104,6 +104,10 @@ class OrderFlowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', Order::STATUS_APPROVED);
 
+        $this->assertSame(5, $this->book->fresh()->quantity);
+
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_ACTIVE])->assertOk();
+
         $this->assertSame(3, $this->book->fresh()->quantity);
 
         $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_COMPLETED])
@@ -111,6 +115,69 @@ class OrderFlowTest extends TestCase
 
         $this->assertSame(5, $this->book->fresh()->quantity);
         $this->assertNotNull($order->items()->firstOrFail()->actual_return_date);
+    }
+
+    /**
+     * Adding an item after approval must not create extra copies when the order completes.
+     */
+    public function test_adding_an_item_after_approval_does_not_inflate_stock(): void
+    {
+        $order = $this->createOrder();
+
+        Sanctum::actingAs($this->manager);
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_APPROVED])->assertOk();
+
+        $this->postJson("/api/orders/{$order->id}/items", [
+            'book_id' => $this->book->id,
+            'quantity' => 1,
+            'borrow_date' => '2026-01-10',
+            'due_date' => '2026-01-17',
+        ])->assertCreated();
+
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_ACTIVE])->assertOk();
+        $this->assertSame(2, $this->book->fresh()->quantity);
+
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_COMPLETED])->assertOk();
+        $this->assertSame(5, $this->book->fresh()->quantity);
+    }
+
+    /**
+     * Deleting an item after approval restores the full stock on completion.
+     */
+    public function test_deleting_an_item_after_approval_restores_the_full_stock(): void
+    {
+        $secondBook = Book::create([
+            'title' => 'Cosmos',
+            'book_type_id' => $this->book->book_type_id,
+            'author' => 'Carl Sagan',
+            'quantity' => 3,
+            'daily_price' => 1,
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-01-10 10:00'));
+        Sanctum::actingAs($this->borrower);
+
+        $this->postJson('/api/orders', $this->payload([
+            'items' => [
+                ['book_id' => $this->book->id, 'quantity' => 2, 'due_date' => '2026-01-17'],
+                ['book_id' => $secondBook->id, 'quantity' => 1, 'due_date' => '2026-01-17'],
+            ],
+        ]))->assertCreated();
+
+        $order = Order::firstOrFail();
+        $item = $order->items()->where('book_id', $secondBook->id)->firstOrFail();
+
+        Sanctum::actingAs($this->manager);
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_APPROVED])->assertOk();
+        $this->deleteJson("/api/orders/{$order->id}/items/{$item->id}")->assertNoContent();
+
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_ACTIVE])->assertOk();
+        $this->assertSame(3, $this->book->fresh()->quantity);
+        $this->assertSame(3, $secondBook->fresh()->quantity);
+
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => Order::STATUS_COMPLETED])->assertOk();
+        $this->assertSame(5, $this->book->fresh()->quantity);
+        $this->assertSame(3, $secondBook->fresh()->quantity);
     }
 
     /**

@@ -28,13 +28,17 @@ class OrderService
             $order = Order::create([
                 'user_id' => $data['user_id'],
                 'status' => Order::STATUS_PENDING,
-                'payment_status' => $data['payment_status'] ?? Order::PAYMENT_UNPAID,
+                'payment_status' => Order::PAYMENT_UNPAID,
+                'payment_method' => $data['payment_method'] ?? 'cash',
                 'order_date' => $data['order_date'] ?? now()->toDateString(),
                 'total_amount' => 0,
+                'delivery_address' => $data['delivery_address'] ?? null,
+                'delivery_phone' => $data['delivery_phone'] ?? null,
             ]);
 
             foreach ($data['items'] as $item) {
-                $this->createItem($order, $item);
+                // A new order counts the return day too, so its price stays as before.
+                $this->createItem($order, $item, includeReturnDay: true);
             }
 
             $this->recalculateTotal($order);
@@ -42,7 +46,12 @@ class OrderService
             return $order;
         });
 
-        return $order->load(['user', 'items.book']);
+        $order->load(['user', 'items.book']);
+
+        // Notify only after the transaction, so a rollback sends nothing.
+        $this->notificationService->notifyManagersAboutNewOrder($order);
+
+        return $order;
     }
 
     /**
@@ -145,6 +154,17 @@ class OrderService
         return $order;
     }
 
+    public function updatePaymentStatus(Order $order, string $paymentStatus): Order
+    {
+        $order->update(['payment_status' => $paymentStatus]);
+
+        $order->load(['user', 'items.book']);
+
+        $this->notificationService->notifyPaymentStatus($order);
+
+        return $order;
+    }
+
     private function notifyStatusChange(Order $order, string $status): void
     {
         switch ($status) {
@@ -168,7 +188,7 @@ class OrderService
      *
      * @param  array<string, mixed>  $data
      */
-    private function createItem(Order $order, array $data): OrderItem
+    private function createItem(Order $order, array $data, bool $includeReturnDay = false): OrderItem
     {
         $book = Book::findOrFail($data['book_id']);
         $quantity = (int) $data['quantity'];
@@ -178,6 +198,10 @@ class OrderService
         $borrowDate = Carbon::parse($data['borrow_date']);
         $dueDate = Carbon::parse($data['due_date']);
         $days = (int) abs($borrowDate->diffInDays($dueDate));
+
+        if ($includeReturnDay) {
+            $days += 1;
+        }
 
         return $order->items()->create([
             'book_id' => $book->id,

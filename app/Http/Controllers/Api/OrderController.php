@@ -4,32 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
-use App\Models\Book;
-use App\Models\Notification;
 use App\Models\Order;
-use App\Models\User;
+use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    /**
-     * Statuses a borrower is allowed to set on their own order.
-     */
-    private const BORROWER_TRANSITIONS = [
-        Order::STATUS_APPROVED => [Order::STATUS_ACTIVE],
-        Order::STATUS_ACTIVE => [Order::STATUS_COMPLETED],
-    ];
-
-    private const MANAGER_TRANSITIONS = [
-        Order::STATUS_PENDING => [Order::STATUS_APPROVED, Order::STATUS_REJECTED],
-        Order::STATUS_APPROVED => [Order::STATUS_ACTIVE, Order::STATUS_COMPLETED, Order::STATUS_REJECTED],
-        Order::STATUS_ACTIVE => [Order::STATUS_COMPLETED],
-    ];
+    public function __construct(private readonly OrderService $orderService)
+    {
+    }
 
     public function listOrders(Request $request): JsonResponse
     {
@@ -105,77 +91,31 @@ class OrderController extends Controller
             'payment_method' => ['nullable', Rule::in(['cash', 'card', 'transfer'])],
         ]);
 
-        $user = $request->user();
+        $today = Carbon::today()->toDateString();
 
-        $order = DB::transaction(function () use ($data, $user) {
-            $bookIds = collect($data['items'])->pluck('book_id')->all();
-            $books = Book::query()->whereIn('id', $bookIds)->lockForUpdate()->get()->keyBy('id');
+        $items = collect($data['items'])->map(fn (array $item) => [
+            'book_id' => $item['book_id'],
+            'quantity' => $item['quantity'],
+            'borrow_date' => $today,
+            'due_date' => $item['due_date'],
+        ])->all();
 
-            $today = Carbon::today();
-            $total = 0.0;
-            $items = [];
+        $order = $this->orderService->createOrder([
+            'user_id' => $request->user()->id,
+            'items' => $items,
+            'delivery_address' => $data['delivery_address'],
+            'delivery_phone' => $data['delivery_phone'],
+            'payment_method' => $data['payment_method'] ?? 'cash',
+        ]);
 
-            foreach ($data['items'] as $row) {
-                $book = $books->get($row['book_id']);
-
-                if (! $book) {
-                    throw ValidationException::withMessages([
-                        'items' => ["Book #{$row['book_id']} was not found."],
-                    ]);
-                }
-
-                if ($book->quantity < $row['quantity']) {
-                    throw ValidationException::withMessages([
-                        'items' => ["Only {$book->quantity} copies of \"{$book->title}\" are available."],
-                    ]);
-                }
-
-                $dueDate = Carbon::parse($row['due_date'])->startOfDay();
-                $days = max(1, (int) $today->diffInDays($dueDate) + 1);
-                $itemTotal = round((float) $book->daily_price * $row['quantity'] * $days, 2);
-
-                $total += $itemTotal;
-
-                $items[] = [
-                    'book_id' => $book->id,
-                    'quantity' => $row['quantity'],
-                    'borrow_date' => $today->toDateString(),
-                    'due_date' => $dueDate->toDateString(),
-                    'daily_price' => $book->daily_price,
-                    'item_total' => $itemTotal,
-                ];
-            }
-
-            $order = Order::create([
-                'user_id' => $user->id,
-                'status' => Order::STATUS_PENDING,
-                'payment_status' => Order::PAYMENT_UNPAID,
-                'payment_method' => $data['payment_method'] ?? 'cash',
-                'order_date' => $today->toDateString(),
-                'total_amount' => round($total, 2),
-                'delivery_address' => $data['delivery_address'],
-                'delivery_phone' => $data['delivery_phone'],
-            ]);
-
-            $order->orderItems()->createMany($items);
-
-            $this->notifyManagersAboutNewOrder($order, $user);
-
-            return $order;
-        });
-
-        $order->load(['orderItems.book.bookType', 'user'])->loadCount('orderItems');
-
-        return response()->json(['data' => new OrderResource($order)], 201);
+        return response()->json(['data' => new OrderResource($this->loadOrderDetails($order))], 201);
     }
 
     public function showOrder(Request $request, Order $order): JsonResponse
     {
         $this->ensureCanViewOrder($request, $order);
 
-        $order->load(['orderItems.book.bookType', 'user'])->loadCount('orderItems');
-
-        return response()->json(['data' => new OrderResource($order)]);
+        return response()->json(['data' => new OrderResource($this->loadOrderDetails($order))]);
     }
 
     public function changeOrderStatus(Request $request, Order $order): JsonResponse
@@ -184,45 +124,22 @@ class OrderController extends Controller
             'status' => ['required', Rule::in(Order::STATUSES)],
         ]);
 
-        $user = $request->user();
         $this->ensureCanViewOrder($request, $order);
 
-        if ($order->status === $data['status']) {
-            return response()->json(['data' => new OrderResource($order->load(['orderItems.book.bookType', 'user']))]);
-        }
-
-        $transitions = $user->isManager() ? self::MANAGER_TRANSITIONS : self::BORROWER_TRANSITIONS;
-
-        if (! in_array($data['status'], $transitions[$order->status] ?? [], true)) {
+        if ($request->user()->isManager() === false
+            && ! in_array($data['status'], [Order::STATUS_ACTIVE, Order::STATUS_COMPLETED], true)) {
             return response()->json([
-                'message' => "The order cannot be moved from \"{$order->status}\" to \"{$data['status']}\".",
+                'message' => 'Borrowers can only confirm receipt or return of an order.',
             ], 422);
         }
 
-        DB::transaction(function () use ($order, $data) {
-            $order->load('orderItems');
+        if ($order->status === $data['status']) {
+            return response()->json(['data' => new OrderResource($this->loadOrderDetails($order))]);
+        }
 
-            if ($data['status'] === Order::STATUS_APPROVED) {
-                $this->reserveBookStock($order);
-            }
+        $order = $this->orderService->changeStatus($order, $data['status']);
 
-            if ($data['status'] === Order::STATUS_COMPLETED) {
-                $this->releaseBookStock($order);
-            }
-
-            $order->update(['status' => $data['status']]);
-        });
-
-        $this->notifyBorrowerAboutOrder(
-            $order,
-            'order_status',
-            "Order #{$order->id} status changed to {$order->status}.",
-            ['order_id' => $order->id, 'status' => $order->status]
-        );
-
-        $order->refresh()->load(['orderItems.book.bookType', 'user'])->loadCount('orderItems');
-
-        return response()->json(['data' => new OrderResource($order)]);
+        return response()->json(['data' => new OrderResource($this->loadOrderDetails($order))]);
     }
 
     public function updatePaymentStatus(Request $request, Order $order): JsonResponse
@@ -231,18 +148,9 @@ class OrderController extends Controller
             'payment_status' => ['required', Rule::in([Order::PAYMENT_PAID, Order::PAYMENT_UNPAID])],
         ]);
 
-        $order->update(['payment_status' => $data['payment_status']]);
+        $order = $this->orderService->updatePaymentStatus($order, $data['payment_status']);
 
-        $this->notifyBorrowerAboutOrder(
-            $order,
-            'payment_status',
-            "Payment for order #{$order->id} is now {$order->payment_status}.",
-            ['order_id' => $order->id, 'payment_status' => $order->payment_status]
-        );
-
-        $order->load(['orderItems.book.bookType', 'user'])->loadCount('orderItems');
-
-        return response()->json(['data' => new OrderResource($order)]);
+        return response()->json(['data' => new OrderResource($this->loadOrderDetails($order))]);
     }
 
     private function ensureCanViewOrder(Request $request, Order $order): void
@@ -256,60 +164,10 @@ class OrderController extends Controller
         );
     }
 
-    private function reserveBookStock(Order $order): void
+    private function loadOrderDetails(Order $order): Order
     {
-        foreach ($order->orderItems as $item) {
-            $book = Book::query()->lockForUpdate()->find($item->book_id);
-
-            if (! $book || $book->quantity < $item->quantity) {
-                throw ValidationException::withMessages([
-                    'status' => ["Not enough copies of \"{$item->book?->title}\" to approve this order."],
-                ]);
-            }
-
-            $book->decrement('quantity', $item->quantity);
-        }
-    }
-
-    private function releaseBookStock(Order $order): void
-    {
-        foreach ($order->orderItems as $item) {
-            Book::whereKey($item->book_id)->increment('quantity', $item->quantity);
-
-            if (! $item->actual_return_date) {
-                $item->update(['actual_return_date' => Carbon::today()->toDateString()]);
-            }
-        }
-    }
-
-    private function notifyManagersAboutNewOrder(Order $order, User $borrower): void
-    {
-        $managers = User::query()->where('role', User::ROLE_MANAGER)->pluck('id');
-
-        foreach ($managers as $managerId) {
-            Notification::create([
-                'user_id' => $managerId,
-                'order_id' => $order->id,
-                'message' => "New borrowing request #{$order->id} from {$borrower->full_name}.",
-                'type' => 'order_created',
-                'data' => [
-                    'order_id' => $order->id,
-                    'customer_name' => $borrower->full_name,
-                    'total_amount' => (float) $order->total_amount,
-                    'items_count' => $order->orderItems()->count(),
-                ],
-            ]);
-        }
-    }
-
-    private function notifyBorrowerAboutOrder(Order $order, string $type, string $message, array $data): void
-    {
-        Notification::create([
-            'user_id' => $order->user_id,
-            'order_id' => $order->id,
-            'message' => $message,
-            'type' => $type,
-            'data' => $data,
-        ]);
+        return $order->refresh()
+            ->load(['orderItems.book.bookType', 'user'])
+            ->loadCount('orderItems');
     }
 }

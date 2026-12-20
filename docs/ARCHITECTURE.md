@@ -44,15 +44,16 @@
 - `app/Http/Middleware/EnsureRole.php` — مسجّل كـ `role` في `bootstrap/app.php`.
 - `app/Services/NotificationService.php` + `app/Console/Commands/SendDueReminders.php` — يبحثان عن عناصر بحالة `active` وينشئان إشعارات `due_soon` / `due_today` / `overdue` مرة واحدة لكل حالة؛ مجدول يومياً 08:00.
 
-### 2.3 قواعد العمل في `OrderController`
+### 2.3 قواعد العمل في `OrderService`
 
 ```
 إنشاء الطلب: pending  →  total = Σ daily_price × qty × days
-pending  → approved  : خصم quantity من كل كتاب داخل transaction + lockForUpdate
-active/completed     : completed → إعادة quantity + actual_return_date
+pending  → approved  : بدون تغيير على المخزون
+approved → active    : خصم quantity من كل كتاب داخل transaction + lockForUpdate
+active   → completed : إعادة quantity + actual_return_date
 ```
 
-كل تغيير حالة أو دفع يُسجَّل في إشعار للمستعير، وكل طلب جديد يولّد إشعاراً لكل مدير. أما عناصر الطلب فيديرها المدير عبر `OrderItemController` مع إعادة حساب `total_amount` تلقائياً.
+كل تغيير حالة أو دفع يُسجَّل في إشعار للمستعير، وكل طلب جديد يولّد إشعاراً لكل مدير. أما عناصر الطلب فيديرها المدير عبر `OrderItemController` مع إعادة حساب `total_amount` تلقائياً. `OrderController` يستدعي `OrderService` فقط.
 
 ## 3. تطبيق Flutter
 

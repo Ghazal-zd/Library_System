@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Notification;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /**
@@ -14,6 +15,46 @@ use Illuminate\Support\Carbon;
  */
 class NotificationService
 {
+    /**
+     * Every manager gets a notification when a borrower creates an order.
+     */
+    public function notifyManagersAboutNewOrder(Order $order): void
+    {
+        $borrower = $order->user;
+        $managers = User::query()->where('role', User::ROLE_MANAGER)->pluck('id');
+
+        foreach ($managers as $managerId) {
+            $this->createNotification(
+                userId: $managerId,
+                orderId: $order->id,
+                orderItemId: null,
+                type: Notification::TYPE_ORDER_CREATED,
+                message: "New borrowing request #{$order->id} from {$borrower->full_name}.",
+                data: [
+                    'order_id' => $order->id,
+                    'customer_name' => $borrower->full_name,
+                    'total_amount' => (float) $order->total_amount,
+                    'items_count' => $order->items()->count(),
+                ],
+            );
+        }
+    }
+
+    /**
+     * The manager changed the payment status of the order.
+     */
+    public function notifyPaymentStatus(Order $order): void
+    {
+        $this->createNotification(
+            userId: $order->user_id,
+            orderId: $order->id,
+            orderItemId: null,
+            type: Notification::TYPE_PAYMENT_STATUS,
+            message: "Payment for order #{$order->id} is now {$order->payment_status}.",
+            data: ['order_id' => $order->id, 'payment_status' => $order->payment_status],
+        );
+    }
+
     /**
      * The order was approved, so the books wait at the library.
      */

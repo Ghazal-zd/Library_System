@@ -19,14 +19,14 @@ class AuthController extends Controller
             'full_name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'string', 'max:20', 'unique:users,phone'],
             'password' => ['required', 'string', 'min:6', 'max:100'],
-            'role' => ['nullable', Rule::in([User::ROLE_BORROWER, User::ROLE_MANAGER])],
         ]);
 
+        // Self-registration always creates a borrower. Only an existing manager can create other roles.
         $user = User::create([
             'full_name' => $data['full_name'],
             'phone' => $data['phone'],
             'password' => $data['password'],
-            'role' => $data['role'] ?? User::ROLE_BORROWER,
+            'role' => User::ROLE_BORROWER,
         ]);
 
         return response()->json([
