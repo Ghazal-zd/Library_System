@@ -16,10 +16,10 @@ class OrderDraftItem {
   Map<String, dynamic> toJson() => {
         'book_id': bookId,
         'quantity': quantity,
-        'due_date': _formatDateOnly(dueDate),
+        'due_date': _dateOnly(dueDate),
       };
 
-  static String _formatDateOnly(DateTime date) {
+  static String _dateOnly(DateTime date) {
     final month = date.month.toString().padLeft(2, '0');
     final day = date.day.toString().padLeft(2, '0');
     return '${date.year}-$month-$day';
@@ -44,8 +44,8 @@ class OrdersService {
       'status': status?.apiValue,
       'payment_status': paymentStatus?.name,
       'search': search,
-      'from': from == null ? null : OrderDraftItem._formatDateOnly(from),
-      'to': to == null ? null : OrderDraftItem._formatDateOnly(to),
+      'from': from == null ? null : OrderDraftItem._dateOnly(from),
+      'to': to == null ? null : OrderDraftItem._dateOnly(to),
       'page': page,
       'per_page': perPage,
     });

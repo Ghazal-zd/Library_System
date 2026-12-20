@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/notifications_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../providers/reports_provider.dart';
 import '../../widgets/order_card.dart';
@@ -25,14 +26,14 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ReportsProvider>().loadManagerReport();
+      context.read<ReportsProvider>().loadManager();
       context.read<OrdersProvider>().load();
     });
   }
 
   Future<void> _refresh() async {
     await Future.wait([
-      context.read<ReportsProvider>().loadManagerReport(),
+      context.read<ReportsProvider>().loadManager(),
       context.read<OrdersProvider>().load(),
     ]);
   }
@@ -42,13 +43,19 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
     final auth = context.watch<AuthProvider>();
     final reports = context.watch<ReportsProvider>();
     final orders = context.watch<OrdersProvider>();
+    final notifications = context.watch<NotificationsProvider>();
     final report = reports.managerReport;
     final scheme = Theme.of(context).colorScheme;
 
     final today = DateTime.now();
-    final ordersToday = report?.series
-            .where((point) =>
-                point.date.year == today.year && point.date.month == today.month && point.date.day == today.day)
+    final ordersToday =
+        report?.series
+            .where(
+              (point) =>
+                  point.date.year == today.year &&
+                  point.date.month == today.month &&
+                  point.date.day == today.day,
+            )
             .fold<int>(0, (sum, point) => sum + point.orders) ??
         0;
 
@@ -67,7 +74,11 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
             ),
             Text(
               context.tr('managerDashboard'),
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w400),
+              style: TextStyle(
+                fontSize: 11,
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ],
         ),
@@ -75,7 +86,11 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
           IconButton(
             tooltip: context.tr('notifications'),
             onPressed: () => context.push('/notifications'),
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: Badge.count(
+              count: notifications.unreadCount,
+              isLabelVisible: notifications.unreadCount > 0,
+              child: const Icon(Icons.notifications_none_rounded),
+            ),
           ),
           const SizedBox(width: 6),
         ],
@@ -94,9 +109,18 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.wifi_off_rounded, color: AppColors.danger, size: 18),
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      color: AppColors.danger,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(reports.error!, style: const TextStyle(fontSize: 11))),
+                    Expanded(
+                      child: Text(
+                        reports.error!,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
                     IconButton(
                       onPressed: _refresh,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -105,13 +129,7 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                   ],
                 ),
               ),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              mainAxisExtent: 144,
+            StatCardGrid(
               children: [
                 StatCard(
                   icon: Icons.today_outlined,
@@ -140,7 +158,10 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
               ],
             ),
             const SizedBox(height: 22),
-            Text(context.tr('quickActions'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(
+              context.tr('quickActions'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -190,12 +211,17 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                 decoration: BoxDecoration(
                   color: scheme.surface,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  ),
                 ),
                 child: Text(
                   context.tr('noOrdersBody'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               )
             else
@@ -210,11 +236,18 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(Icons.inventory_2_outlined, size: 18, color: AppColors.warning),
+                const Icon(
+                  Icons.inventory_2_outlined,
+                  size: 18,
+                  color: AppColors.warning,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   context.tr('lowStockTitle'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ],
             ),
@@ -227,7 +260,9 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
             if (report == null)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
+                child: Center(
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                ),
               )
             else if (report.lowStock.isEmpty)
               Container(
@@ -238,11 +273,18 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle_outline, color: AppColors.success, size: 18),
+                    const Icon(
+                      Icons.check_circle_outline,
+                      color: AppColors.success,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       context.tr('noLowStock'),
-                      style: const TextStyle(fontSize: 12, color: AppColors.success),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.success,
+                      ),
                     ),
                   ],
                 ),
@@ -251,11 +293,16 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
               for (final book in report.lowStock)
                 Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: scheme.surface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.warning.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -266,7 +313,11 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                           color: AppColors.warning.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.menu_book_rounded, size: 17, color: AppColors.warning),
+                        child: const Icon(
+                          Icons.menu_book_rounded,
+                          size: 17,
+                          color: AppColors.warning,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -277,26 +328,39 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                               book.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             Text(
                               book.author,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.warning.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           '${formatNumber(book.quantity)} ${context.tr('copies')}',
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.warning),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.warning,
+                          ),
                         ),
                       ),
                     ],
@@ -336,7 +400,9 @@ class _QuickAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.6),
+            ),
           ),
           child: Column(
             children: [
@@ -354,7 +420,10 @@ class _QuickAction extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),

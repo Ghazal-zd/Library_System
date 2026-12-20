@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../providers/auth_provider.dart';
@@ -35,19 +36,31 @@ GoRouter createRouter(AuthProvider auth) {
           return onSplash ? null : '/splash';
 
         case AuthStatus.unauthenticated:
+          // On the web there is no public sign-up: managers only.
+          if (kIsWeb && location == '/register') return '/login';
           return onAuthRoute ? null : '/login';
 
         case AuthStatus.authenticated:
           if (auth.isManager) {
             if (onSplash || onAuthRoute) return '/manager/dashboard';
 
-            const borrowerOnly = ['/home', '/search', '/favorites', '/orders', '/cart', '/checkout'];
-            final inBorrowerArea =
-                borrowerOnly.any((path) => location == path || location.startsWith('$path/'));
+            const borrowerOnly = [
+              '/home',
+              '/search',
+              '/favorites',
+              '/orders',
+              '/cart',
+              '/checkout',
+            ];
+            final inBorrowerArea = borrowerOnly.any(
+              (path) => location == path || location.startsWith('$path/'),
+            );
 
             return inBorrowerArea ? '/manager/dashboard' : null;
           }
 
+          // Borrowers cannot use the web dashboard.
+          if (kIsWeb) return '/login';
           if (onSplash || onAuthRoute) return '/home';
           if (location.startsWith('/manager')) return '/home';
           return null;
@@ -58,50 +71,60 @@ GoRouter createRouter(AuthProvider auth) {
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => AppShell(
-          navigationShell: navigationShell,
-        ),
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomeScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
+              GoRoute(
+                path: '/search',
+                builder: (context, state) => const SearchScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/favorites', builder: (context, state) => const FavoritesScreen()),
+              GoRoute(
+                path: '/favorites',
+                builder: (context, state) => const FavoritesScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/orders', builder: (context, state) => const OrdersScreen()),
+              GoRoute(
+                path: '/orders',
+                builder: (context, state) => const OrdersScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
+              GoRoute(
+                path: '/profile',
+                builder: (context, state) => const ProfileScreen(),
+              ),
             ],
           ),
         ],
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => AppShell(
-          navigationShell: navigationShell,
-        ),
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -151,10 +174,7 @@ GoRouter createRouter(AuthProvider auth) {
           bookId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
         ),
       ),
-      GoRoute(
-        path: '/cart',
-        builder: (context, state) => const CartScreen(),
-      ),
+      GoRoute(path: '/cart', builder: (context, state) => const CartScreen()),
       GoRoute(
         path: '/checkout',
         builder: (context, state) => const CheckoutScreen(),

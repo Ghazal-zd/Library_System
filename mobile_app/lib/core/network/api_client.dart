@@ -36,26 +36,26 @@ class ApiClient {
   void setToken(String? token) => _token = token;
 
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) {
-    return _sendRequest(() => _dio.get(path, queryParameters: _cleanQuery(query)));
+    return _request(() => _dio.get(path, queryParameters: _clean(query)));
   }
 
   Future<dynamic> post(String path, {Object? body}) {
-    return _sendRequest(() => _dio.post(path, data: body));
+    return _request(() => _dio.post(path, data: body));
   }
 
   Future<dynamic> put(String path, {Object? body}) {
-    return _sendRequest(() => _dio.put(path, data: body));
+    return _request(() => _dio.put(path, data: body));
   }
 
   Future<dynamic> patch(String path, {Object? body}) {
-    return _sendRequest(() => _dio.patch(path, data: body));
+    return _request(() => _dio.patch(path, data: body));
   }
 
   Future<dynamic> delete(String path) {
-    return _sendRequest(() => _dio.delete(path));
+    return _request(() => _dio.delete(path));
   }
 
-  Future<dynamic> _sendRequest(Future<Response<dynamic>> Function() send) async {
+  Future<dynamic> _request(Future<Response<dynamic>> Function() send) async {
     try {
       final response = await send();
       return response.data;
@@ -64,7 +64,7 @@ class ApiClient {
     }
   }
 
-  Map<String, dynamic>? _cleanQuery(Map<String, dynamic>? query) {
+  Map<String, dynamic>? _clean(Map<String, dynamic>? query) {
     if (query == null) return null;
     final cleaned = <String, dynamic>{};
     query.forEach((key, value) {

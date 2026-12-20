@@ -25,7 +25,21 @@ class AuthService {
       'password': password,
       'role': role,
     });
-    return _sessionFromJson(json);
+    return _sessionFrom(json);
+  }
+
+  /// Creates a library manager account while the admin stays signed in.
+  Future<void> createManager({
+    required String fullName,
+    required String phone,
+    required String password,
+  }) async {
+    await _client.post('/auth/register', body: {
+      'full_name': fullName,
+      'phone': phone,
+      'password': password,
+      'role': 'manager',
+    });
   }
 
   Future<AuthSession> login({required String phone, required String password}) async {
@@ -33,10 +47,10 @@ class AuthService {
       'phone': phone,
       'password': password,
     });
-    return _sessionFromJson(json);
+    return _sessionFrom(json);
   }
 
-  Future<AppUser> fetchCurrentUser() async {
+  Future<AppUser> me() async {
     final json = await _client.get('/auth/me');
     return AppUser.fromJson(json['data'] as Map<String, dynamic>);
   }
@@ -58,7 +72,7 @@ class AuthService {
     await _client.post('/auth/logout');
   }
 
-  AuthSession _sessionFromJson(dynamic json) {
+  AuthSession _sessionFrom(dynamic json) {
     final map = json as Map<String, dynamic>;
     return AuthSession(
       token: map['token'] as String? ?? '',

@@ -52,7 +52,7 @@ class FavoritesProvider extends ChangeNotifier {
       _books.remove(book.id);
       notifyListeners();
       try {
-        await _service.removeFavorite(book.id);
+        await _service.remove(book.id);
         return false;
       } catch (error) {
         _books[book.id] = book;
@@ -65,7 +65,7 @@ class FavoritesProvider extends ChangeNotifier {
     _books[book.id] = book.copyWith(isFavorite: true);
     notifyListeners();
     try {
-      await _service.addFavorite(book.id);
+      await _service.add(book.id);
       return true;
     } catch (error) {
       _books.remove(book.id);

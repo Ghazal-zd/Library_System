@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app talks to the Laravel API, so it needs network access. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="مكتبتي"
+        android:label="جليس"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">

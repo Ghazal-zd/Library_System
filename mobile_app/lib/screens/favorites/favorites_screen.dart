@@ -77,14 +77,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           return BookCard(
             book: book.copyWith(isFavorite: true),
             onTap: () => context.push('/book/${book.id}'),
-            onToggleFavorite: () => _removeFavorite(book),
+            onToggleFavorite: () => _remove(book),
           );
         },
       ),
     );
   }
 
-  Future<void> _removeFavorite(Book book) async {
+  Future<void> _remove(Book book) async {
     final favorites = context.read<FavoritesProvider>();
     final catalog = context.read<CatalogProvider>();
 

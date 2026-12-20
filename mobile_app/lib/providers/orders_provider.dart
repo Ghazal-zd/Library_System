@@ -116,17 +116,17 @@ class OrdersProvider extends ChangeNotifier {
 
   Future<BorrowOrder> updateStatus(int orderId, OrderStatus status) async {
     final updated = await _service.updateStatus(orderId, status);
-    _replaceOrder(updated);
+    _replace(updated);
     return updated;
   }
 
   Future<BorrowOrder> updatePayment(int orderId, PaymentStatus status) async {
     final updated = await _service.updatePayment(orderId, status);
-    _replaceOrder(updated);
+    _replace(updated);
     return updated;
   }
 
-  void _replaceOrder(BorrowOrder updated) {
+  void _replace(BorrowOrder updated) {
     _orders = _orders.map((order) => order.id == updated.id ? updated : order).toList();
     notifyListeners();
   }

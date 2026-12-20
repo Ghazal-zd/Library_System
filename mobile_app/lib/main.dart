@@ -6,9 +6,8 @@ import 'app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   final storage = await LocalStorage.create();
   final apiClient = ApiClient();
-
   runApp(LibraryApp(storage: storage, apiClient: apiClient));
+
 }

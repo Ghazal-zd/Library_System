@@ -90,7 +90,10 @@ class _ManageBooksScreenState extends State<ManageBooksScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: TextField(
               controller: _searchController,
-              onChanged: _onSearch,
+              onChanged: (value) {
+                _onSearch(value);
+                setState(() {});
+              },
               decoration: InputDecoration(
                 hintText: context.tr('searchBooksAdmin'),
                 prefixIcon: const Icon(Icons.search_rounded),

@@ -201,7 +201,7 @@ class _BookFormScreenState extends State<BookFormScreen> {
                               keyboardType: TextInputType.number,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                               decoration: InputDecoration(
-                                labelText: context.tr('stockQuantity'),
+                                labelText: context.tr('quantity'),
                                 prefixIcon: const Icon(Icons.inventory_2_outlined),
                               ),
                               validator: (value) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import '../l10n/app_localizations.dart';
 import '../models/book.dart';
 
 /// A generated cover used because the catalogue does not store cover images.
@@ -60,6 +61,27 @@ class BookCover extends StatelessWidget {
                   Icons.menu_book_rounded,
                   size: compact ? 46 : 110,
                   color: Colors.white.withValues(alpha: 0.09),
+                ),
+              ),
+              // Jalees watermark on every book cover.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: Transform.rotate(
+                      angle: -0.35,
+                      child: Text(
+                        context.tr('appName'),
+                        style: TextStyle(
+                          fontFamily: AppFonts.display,
+                          fontSize: ((constraints.maxWidth.isFinite ? constraints.maxWidth : size) * 0.28)
+                              .clamp(13.0, 42.0),
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white.withValues(alpha: 0.2),
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
               Padding(

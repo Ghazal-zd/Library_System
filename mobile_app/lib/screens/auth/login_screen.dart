@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -43,7 +44,10 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _submitting = false);
 
     if (!success) {
-      showAppSnack(context, auth.error ?? context.tr('somethingWentWrong'), isError: true);
+      final message = auth.errorKey != null
+          ? context.tr(auth.errorKey!)
+          : (auth.error ?? context.tr('somethingWentWrong'));
+      showAppSnack(context, message, isError: true);
     }
   }
 
@@ -62,6 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Stack(
           children: [
+            const Positioned.fill(child: BrandBackdrop()),
             SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
               child: Center(
@@ -72,16 +77,25 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const AppLogo(size: 62),
+                        const BrandHeader(iconSize: 60),
                         const SizedBox(height: 26),
                         Text(
-                          context.tr('welcomeBack'),
-                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+                          context.tr(kIsWeb ? 'webAdminTitle' : 'welcomeBack'),
+                          style: const TextStyle(
+                            fontFamily: AppFonts.display,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          context.tr('loginSubtitle'),
-                          style: TextStyle(color: scheme.onSurfaceVariant, height: 1.5),
+                          context.tr(
+                            kIsWeb ? 'webAdminSubtitle' : 'loginSubtitle',
+                          ),
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.5,
+                          ),
                         ),
                         const SizedBox(height: 28),
                         TextFormField(
@@ -95,7 +109,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           validator: (value) {
                             final text = (value ?? '').trim();
-                            if (text.isEmpty) return context.tr('fieldRequired');
+                            if (text.isEmpty) {
+                              return context.tr('fieldRequired');
+                            }
                             if (!RegExp(r'^\+?[0-9]{7,15}$').hasMatch(text)) {
                               return context.tr('invalidPhone');
                             }
@@ -113,13 +129,22 @@ class _LoginScreenState extends State<LoginScreen> {
                             hintText: context.tr('passwordHint'),
                             prefixIcon: const Icon(Icons.lock_outline_rounded),
                             suffixIcon: IconButton(
-                              onPressed: () => setState(() => _obscure = !_obscure),
-                              icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
                             ),
                           ),
                           validator: (value) {
-                            if ((value ?? '').isEmpty) return context.tr('fieldRequired');
-                            if (value!.length < 6) return context.tr('passwordTooShort');
+                            if ((value ?? '').isEmpty) {
+                              return context.tr('fieldRequired');
+                            }
+                            if (value!.length < 6) {
+                              return context.tr('passwordTooShort');
+                            }
                             return null;
                           },
                         ),
@@ -130,26 +155,33 @@ class _LoginScreenState extends State<LoginScreen> {
                               ? const SizedBox(
                                   width: 22,
                                   height: 22,
-                                  child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
                                 )
                               : Text(context.tr('login')),
                         ),
                         const SizedBox(height: 16),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              context.tr('noAccount'),
-                              style: TextStyle(color: scheme.onSurfaceVariant),
-                            ),
-                            TextButton(
-                              onPressed: () => context.push('/register'),
-                              child: Text(context.tr('register')),
-                            ),
-                          ],
-                        ),
+                        if (!kIsWeb)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                context.tr('noAccount'),
+                                style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => context.push('/register'),
+                                child: Text(context.tr('register')),
+                              ),
+                            ],
+                          ),
                         const SizedBox(height: 18),
                         _DemoAccountsCard(
+                          showBorrower: !kIsWeb,
                           onFillManager: () => _fillDemo(phone: '0999999999'),
                           onFillBorrower: () => _fillDemo(phone: '0988888888'),
                         ),
@@ -172,10 +204,15 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 class _DemoAccountsCard extends StatelessWidget {
-  const _DemoAccountsCard({required this.onFillManager, required this.onFillBorrower});
+  const _DemoAccountsCard({
+    required this.onFillManager,
+    required this.onFillBorrower,
+    this.showBorrower = true,
+  });
 
   final VoidCallback onFillManager;
   final VoidCallback onFillBorrower;
+  final bool showBorrower;
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +234,11 @@ class _DemoAccountsCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 context.tr('demoAccounts'),
-                style: TextStyle(fontWeight: FontWeight.w700, color: scheme.primary, fontSize: 13),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.primary,
+                  fontSize: 13,
+                ),
               ),
               const Spacer(),
               Text(
@@ -217,15 +258,17 @@ class _DemoAccountsCard extends StatelessWidget {
                   onTap: onFillManager,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _DemoChip(
-                  icon: Icons.person_outline,
-                  title: context.tr('demoBorrower'),
-                  subtitle: '0988888888',
-                  onTap: onFillBorrower,
+              if (showBorrower) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _DemoChip(
+                    icon: Icons.person_outline,
+                    title: context.tr('demoBorrower'),
+                    subtitle: '0988888888',
+                    onTap: onFillBorrower,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
@@ -272,8 +315,22 @@ class _DemoChip extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                    Text(subtitle, style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),

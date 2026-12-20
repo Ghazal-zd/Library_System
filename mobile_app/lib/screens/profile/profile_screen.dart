@@ -5,15 +5,12 @@ import 'package:provider/provider.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/session_actions.dart';
 import '../../l10n/app_localizations.dart';
-import '../../providers/admin_books_provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/cart_provider.dart';
-import '../../providers/catalog_provider.dart';
 import '../../providers/favorites_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/notifications_provider.dart';
-import '../../providers/orders_provider.dart';
 import '../../providers/reports_provider.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/feedback.dart';
@@ -38,11 +35,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final auth = context.read<AuthProvider>();
       final reports = context.read<ReportsProvider>();
       if (auth.isManager) {
-        if (reports.managerReport == null) reports.loadManagerReport();
+        if (reports.managerReport == null) reports.loadManager();
       } else {
         if (reports.borrowerReport == null) {
           final range = _currentBorrowerRange();
-          reports.loadBorrowerReport(from: range.start, to: range.end);
+          reports.loadMine(from: range.start, to: range.end);
         }
       }
     });
@@ -63,7 +60,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _borrowerCustomRange = null;
     });
     final range = _currentBorrowerRange();
-    context.read<ReportsProvider>().loadBorrowerReport(from: range.start, to: range.end);
+    context.read<ReportsProvider>().loadMine(from: range.start, to: range.end);
   }
 
   Future<void> _pickBorrowerRange() async {
@@ -81,7 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (picked == null || !mounted) return;
 
     setState(() => _borrowerCustomRange = picked);
-    context.read<ReportsProvider>().loadBorrowerReport(from: picked.start, to: picked.end);
+    context.read<ReportsProvider>().loadMine(from: picked.start, to: picked.end);
   }
 
   String _borrowerRangeLabel(BuildContext context) {
@@ -102,13 +99,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final scheme = Theme.of(context).colorScheme;
     final reports = context.watch<ReportsProvider>();
     final favorites = context.watch<FavoritesProvider>();
+    final unread = context.watch<NotificationsProvider>().unreadCount;
     final user = auth.user;
 
     final totals = auth.isManager ? reports.managerReport?.totals : reports.borrowerReport?.totals;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('profile'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(
+          context.tr('profile'),
+          style: const TextStyle(fontFamily: AppFonts.display, fontWeight: FontWeight.w600, fontSize: 20),
+        ),
         actions: const [LanguageToggle(compact: true), SizedBox(width: 6)],
       ),
       body: ListView(
@@ -291,9 +292,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 22),
           Text(context.tr('settings'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
+          if (auth.isManager)
+            _SettingsTile(
+              icon: Icons.person_add_alt_1_outlined,
+              title: context.tr('addManager'),
+              subtitle: context.tr('addManagerSubtitle'),
+              highlighted: true,
+              onTap: _openAddManager,
+            ),
           _SettingsTile(
             icon: Icons.notifications_none_rounded,
             title: context.tr('notifications'),
+            trailing: unread > 0
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          formatNumber(unread),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(Icons.chevron_right_rounded, size: 20, color: scheme.onSurfaceVariant),
+                    ],
+                  )
+                : null,
             onTap: () => context.push('/notifications'),
           ),
           _SettingsTile(
@@ -383,6 +416,141 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
           ],
+        );
+      },
+    );
+  }
+
+  void _openAddManager() {
+    final auth = context.read<AuthProvider>();
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController();
+    final phoneController = TextEditingController();
+    final passwordController = TextEditingController();
+    var obscure = true;
+    var busy = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        context.tr('addManager'),
+                        style: const TextStyle(
+                          fontFamily: AppFonts.display,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.tr('addManagerSubtitle'),
+                        style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: nameController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(
+                          labelText: context.tr('fullName'),
+                          prefixIcon: const Icon(Icons.badge_outlined),
+                        ),
+                        validator: (value) =>
+                            (value ?? '').trim().length < 3 ? context.tr('fieldRequired') : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: phoneController,
+                        keyboardType: TextInputType.phone,
+                        decoration: InputDecoration(
+                          labelText: context.tr('phone'),
+                          hintText: context.tr('phoneHint'),
+                          prefixIcon: const Icon(Icons.phone_iphone_rounded),
+                        ),
+                        validator: (value) {
+                          final text = (value ?? '').trim();
+                          if (!RegExp(r'^\+?[0-9]{7,15}$').hasMatch(text)) {
+                            return context.tr('invalidPhone');
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: passwordController,
+                        obscureText: obscure,
+                        decoration: InputDecoration(
+                          labelText: context.tr('password'),
+                          hintText: context.tr('passwordHint'),
+                          prefixIcon: const Icon(Icons.lock_outline_rounded),
+                          suffixIcon: IconButton(
+                            onPressed: () => setSheetState(() => obscure = !obscure),
+                            icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                          ),
+                        ),
+                        validator: (value) {
+                          if ((value ?? '').length < 6) return context.tr('passwordTooShort');
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                if (!formKey.currentState!.validate()) return;
+                                setSheetState(() => busy = true);
+                                final success = await auth.createManager(
+                                  fullName: nameController.text.trim(),
+                                  phone: phoneController.text.trim(),
+                                  password: passwordController.text,
+                                );
+                                if (!sheetContext.mounted) return;
+                                setSheetState(() => busy = false);
+                                if (success) {
+                                  Navigator.of(sheetContext).pop();
+                                  showAppSnack(context, context.tr('managerAdded'));
+                                } else {
+                                  showAppSnack(context, auth.error ?? context.tr('somethingWentWrong'), isError: true);
+                                }
+                              },
+                        icon: busy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                        label: Text(context.tr('createManagerAccount')),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -532,32 +700,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _confirmLogout() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('logoutConfirmTitle')),
-        content: Text(context.tr('logoutConfirmBody')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(context.tr('cancel'))),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: Text(context.tr('logout')),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    context.read<FavoritesProvider>().clear();
-    context.read<CartProvider>().clear();
-    context.read<OrdersProvider>().reset();
-    context.read<NotificationsProvider>().reset();
-    context.read<CatalogProvider>().resetSession();
-    context.read<AdminBooksProvider>().reset();
-    await context.read<AuthProvider>().logout();
+  void _confirmLogout() {
+    confirmLogout(context);
   }
 }
 
@@ -622,38 +766,92 @@ class _SettingsTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
+    this.subtitle,
     this.trailing,
+    this.highlighted = false,
   });
 
   final IconData icon;
   final String title;
   final VoidCallback onTap;
+  final String? subtitle;
   final Widget? trailing;
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-      ),
-      child: ListTile(
-        onTap: onTap,
-        leading: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(11),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: highlighted ? scheme.primary.withValues(alpha: 0.07) : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: highlighted
+                ? scheme.primary.withValues(alpha: 0.35)
+                : scheme.outlineVariant.withValues(alpha: 0.6),
           ),
-          child: Icon(icon, size: 19, color: scheme.primary),
         ),
-        title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-        trailing: trailing ?? Icon(Icons.chevron_right_rounded, size: 18, color: scheme.onSurfaceVariant),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: highlighted
+                        ? scheme.primary.withValues(alpha: 0.14)
+                        : scheme.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 20, color: scheme.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: highlighted ? FontWeight.w700 : FontWeight.w600,
+                          color: highlighted ? scheme.primary : null,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // The rounded chevron is direction-aware and mirrors itself in RTL.
+                trailing ??
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: highlighted ? scheme.primary : scheme.onSurfaceVariant,
+                    ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

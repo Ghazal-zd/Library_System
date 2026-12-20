@@ -30,10 +30,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadOrder();
+    _load();
   }
 
-  Future<void> _loadOrder() async {
+  Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
@@ -64,7 +64,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(context.tr('updateStatus')),
-          content: Text(context.tr('statusUpdated')),
+          content: Text(context.tr('confirmStatusBody')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(context.tr('cancel'))),
             FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(context.tr('confirm'))),
@@ -127,7 +127,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     if (_error != null || order == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: ErrorView(message: _error ?? context.tr('somethingWentWrong'), onRetry: _loadOrder),
+        body: ErrorView(message: _error ?? context.tr('somethingWentWrong'), onRetry: _load),
       );
     }
 
@@ -138,12 +138,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
-          IconButton(onPressed: _loadOrder, icon: const Icon(Icons.refresh_rounded), tooltip: context.tr('retry')),
+          IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: context.tr('retry')),
           const SizedBox(width: 4),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: _loadOrder,
+        onRefresh: _load,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
@@ -201,12 +201,19 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                         ),
                       ),
-                      Text(
-                        formatMoney(context, order.totalAmount),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 18,
-                          color: AppColors.primary,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Text(
+                            formatMoney(context, order.totalAmount),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                              color: AppColors.primary,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -214,14 +221,23 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Text(
-                        context.tr('paymentMethod'),
-                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      Expanded(
+                        child: Text(
+                          context.tr('paymentMethod'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                        ),
                       ),
-                      const Spacer(),
-                      Text(
-                        context.tr(order.paymentMethod),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          context.tr(order.paymentMethod),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
                       ),
                       const SizedBox(width: 10),
                       StatusChip.payment(context, order.paymentStatus),
@@ -467,8 +483,12 @@ class _ActionsCard extends StatelessWidget {
     }
 
     final showPaymentButton = isManager && order.status != OrderStatus.rejected;
+    // The API also lets managers reject an order after it was approved.
+    final showApprovedReject = isManager && order.status == OrderStatus.approved;
 
-    if (buttons.isEmpty && !showPaymentButton) return const SizedBox.shrink();
+    if (buttons.isEmpty && !showPaymentButton && !showApprovedReject) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       children: [
@@ -481,6 +501,17 @@ class _ActionsCard extends StatelessWidget {
               ],
             ],
           ),
+        if (showApprovedReject) ...[
+          if (buttons.isNotEmpty) const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: busy ? null : () => onStatus(OrderStatus.rejected),
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+              child: Text(context.tr('reject')),
+            ),
+          ),
+        ],
         if (showPaymentButton) ...[
           if (buttons.isNotEmpty) const SizedBox(height: 10),
           OutlinedButton.icon(

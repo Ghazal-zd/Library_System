@@ -1,4 +1,4 @@
-﻿pluginManagement {
+pluginManagement {
     val flutterSdkPath =
         run {
             val properties = java.util.Properties()
@@ -11,7 +11,6 @@
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
-        maven { url = uri("https://maven.aliyun.com/repository/google") }
         google()
         mavenCentral()
         gradlePluginPortal()

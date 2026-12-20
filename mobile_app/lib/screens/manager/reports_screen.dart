@@ -26,7 +26,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ReportsProvider>().loadManagerReport();
+      if (mounted) context.read<ReportsProvider>().loadManager();
     });
   }
 
@@ -37,7 +37,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       _presetDays = days;
       _customRange = null;
     });
-    context.read<ReportsProvider>().loadManagerReport(from: from, to: to);
+    context.read<ReportsProvider>().loadManager(from: from, to: to);
   }
 
   Future<void> _pickCustomRange() async {
@@ -59,15 +59,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
       _customRange = picked;
       _presetDays = 0;
     });
-    provider.loadManagerReport(from: picked.start, to: picked.end);
+    provider.loadManager(from: picked.start, to: picked.end);
   }
 
   Future<void> _refresh() {
     if (_customRange != null) {
-      return context.read<ReportsProvider>().loadManagerReport(from: _customRange!.start, to: _customRange!.end);
+      return context.read<ReportsProvider>().loadManager(from: _customRange!.start, to: _customRange!.end);
     }
     final to = DateTime.now();
-    return context.read<ReportsProvider>().loadManagerReport(
+    return context.read<ReportsProvider>().loadManager(
       from: to.subtract(Duration(days: _presetDays - 1)),
       to: to,
     );
@@ -149,13 +149,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 child: ErrorView(message: reports.error!, onRetry: _refresh),
               )
             else if (report != null) ...[
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                mainAxisExtent: 144,
+              StatCardGrid(
                 children: [
                   StatCard(
                     icon: Icons.receipt_long_outlined,

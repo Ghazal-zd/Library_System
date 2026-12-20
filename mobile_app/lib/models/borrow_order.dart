@@ -17,6 +17,7 @@ enum OrderStatus {
 
   String get apiValue => name;
 
+  /// Used by status chips and timelines.
   bool get isFinal => this == rejected || this == completed;
 
   int get step => switch (this) {

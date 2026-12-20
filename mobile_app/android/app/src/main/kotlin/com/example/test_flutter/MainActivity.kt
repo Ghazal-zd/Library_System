@@ -1,4 +1,4 @@
-package com.library.library_app
+package com.example.test_flutter
 
 import io.flutter.embedding.android.FlutterActivity
 

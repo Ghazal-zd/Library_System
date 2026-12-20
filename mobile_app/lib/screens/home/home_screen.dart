@@ -59,7 +59,11 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Text(
               context.tr('helloName', {'name': firstName}),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             Text(
               context.tr('appTagline'),
@@ -293,7 +297,7 @@ class _PromoBanner extends StatelessWidget {
             child: Icon(
               Icons.auto_stories_rounded,
               size: 110,
-              color: Colors.white.withValues(alpha: 0.08),
+              color: AppColors.mint.withValues(alpha: 0.14),
             ),
           ),
           Column(
@@ -317,7 +321,7 @@ class _PromoBanner extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(140, 42),
                   backgroundColor: AppColors.secondary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.primaryDark,
                 ),
                 child: Text(context.tr('browseBooks'), style: const TextStyle(fontSize: 13)),
               ),

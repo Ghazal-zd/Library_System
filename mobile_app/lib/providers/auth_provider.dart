@@ -23,6 +23,7 @@ class AuthProvider extends ChangeNotifier {
   AppUser? _user;
   bool _busy = false;
   String? _error;
+  String? _errorKey;
 
   AuthStatus get status => _status;
   AppUser? get user => _user;
@@ -30,6 +31,9 @@ class AuthProvider extends ChangeNotifier {
   bool get isManager => _user?.isManager ?? false;
   bool get isBusy => _busy;
   String? get error => _error;
+
+  /// Localisation key of the current error, when it is a known app message.
+  String? get errorKey => _errorKey;
 
   String get displayName => _user?.fullName ?? '';
 
@@ -46,11 +50,21 @@ class AuthProvider extends ChangeNotifier {
 
     apiClient.setToken(token);
     _user = cachedUser == null ? null : AppUser.fromJson(cachedUser);
+    // On the web only manager accounts are allowed.
+    if (kIsWeb && _user != null && !_user!.isManager) {
+      await _clearSession();
+      notifyListeners();
+      return;
+    }
     _status = AuthStatus.authenticated;
     notifyListeners();
 
     try {
-      _user = await authService.fetchCurrentUser();
+      _user = await authService.me();
+      if (kIsWeb && !_user!.isManager) {
+        await _clearSession();
+        return;
+      }
       await storage.saveUser(_user!.toJson());
       _status = AuthStatus.authenticated;
     } on ApiException catch (error) {
@@ -64,8 +78,20 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> login({required String phone, required String password}) async {
-    return _runAuthAction(() async {
+    return _run(() async {
       final session = await authService.login(phone: phone, password: password);
+      if (kIsWeb && !session.user.isManager) {
+        // Drop the borrower session right away: the web dashboard is manager only.
+        apiClient.setToken(session.token);
+        try {
+          await authService.logout();
+        } catch (_) {
+          // The local session is not stored, so the login still fails safely.
+        }
+        apiClient.setToken(null);
+        _errorKey = 'managersOnlyWeb';
+        throw const FormatException('manager only');
+      }
       await _applySession(session);
     });
   }
@@ -76,7 +102,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String role,
   }) async {
-    return _runAuthAction(() async {
+    return _run(() async {
       final session = await authService.register(
         fullName: fullName,
         phone: phone,
@@ -87,8 +113,27 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
-  Future<bool> updateProfile({String? fullName, String? phone, String? password}) async {
-    return _runAuthAction(() async {
+  /// Creates a manager account. The current admin session stays active.
+  Future<bool> createManager({
+    required String fullName,
+    required String phone,
+    required String password,
+  }) async {
+    return _run(() async {
+      await authService.createManager(
+        fullName: fullName,
+        phone: phone,
+        password: password,
+      );
+    });
+  }
+
+  Future<bool> updateProfile({
+    String? fullName,
+    String? phone,
+    String? password,
+  }) async {
+    return _run(() async {
       _user = await authService.updateProfile(
         fullName: fullName,
         phone: phone,
@@ -108,9 +153,10 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> _runAuthAction(Future<void> Function() action) async {
+  Future<bool> _run(Future<void> Function() action) async {
     _busy = true;
     _error = null;
+    _errorKey = null;
     notifyListeners();
 
     try {
@@ -120,7 +166,7 @@ class AuthProvider extends ChangeNotifier {
       _error = error.message;
       return false;
     } catch (_) {
-      _error = 'Unexpected error, please try again.';
+      if (_errorKey == null) _error = 'Unexpected error, please try again.';
       return false;
     } finally {
       _busy = false;

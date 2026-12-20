@@ -28,7 +28,7 @@ class QuantityStepper extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildButton(context, Icons.remove_rounded, value > min ? () => onChanged(value - 1) : null, size),
+          _button(context, Icons.remove_rounded, value > min ? () => onChanged(value - 1) : null, size),
           SizedBox(
             width: compact ? 28 : 36,
             child: Text(
@@ -37,13 +37,13 @@ class QuantityStepper extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 13 : 15),
             ),
           ),
-          _buildButton(context, Icons.add_rounded, value < max ? () => onChanged(value + 1) : null, size),
+          _button(context, Icons.add_rounded, value < max ? () => onChanged(value + 1) : null, size),
         ],
       ),
     );
   }
 
-  Widget _buildButton(BuildContext context, IconData icon, VoidCallback? onPressed, double size) {
+  Widget _button(BuildContext context, IconData icon, VoidCallback? onPressed, double size) {
     return InkWell(
       onTap: onPressed,
       borderRadius: BorderRadius.circular(10),

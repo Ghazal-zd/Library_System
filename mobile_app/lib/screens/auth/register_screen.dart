@@ -20,7 +20,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
-  String _role = 'borrower';
   bool _obscure = true;
   bool _submitting = false;
 
@@ -41,7 +40,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       fullName: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
       password: _passwordController.text,
-      role: _role,
+      role: 'borrower',
     );
 
     if (!mounted) return;
@@ -58,6 +57,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        title: Text(
+          context.tr('appName'),
+          style: const TextStyle(
+            fontFamily: AppFonts.display,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
@@ -65,7 +73,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         actions: const [LanguageToggle(compact: true), SizedBox(width: 6)],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: Stack(
+          children: [
+            const Positioned.fill(child: BrandBackdrop()),
+            SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
           child: Center(
             child: ConstrainedBox(
@@ -75,11 +86,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppLogo(size: 52),
+                    const BrandHeader(iconSize: 54),
                     const SizedBox(height: 22),
                     Text(
                       context.tr('createAccount'),
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+                      style: const TextStyle(
+                        fontFamily: AppFonts.display,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -142,51 +157,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      context.tr('role'),
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                    ),
-                    const SizedBox(height: 10),
-                    SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: 'borrower',
-                          icon: const Icon(Icons.person_outline, size: 18),
-                          label: Text(context.tr('borrower')),
-                        ),
-                        ButtonSegment(
-                          value: 'manager',
-                          icon: const Icon(Icons.storefront_outlined, size: 18),
-                          label: Text(context.tr('manager')),
-                        ),
-                      ],
-                      selected: {_role},
-                      onSelectionChanged: (selection) => setState(() => _role = selection.first),
-                    ),
-                    if (_role == 'manager') ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.info_outline, size: 18, color: AppColors.secondary),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                context.tr('managerNote'),
-                                style: const TextStyle(fontSize: 12, height: 1.5),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 26),
                     FilledButton(
                       onPressed: _submitting ? null : _submit,
@@ -217,6 +187,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           ),
+        ),
+          ],
         ),
       ),
     );

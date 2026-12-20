@@ -39,9 +39,9 @@ class BookCard extends StatelessWidget {
                     child: BookCover(book: book, borderRadius: 0, showAuthor: false),
                   ),
                   if (showFavorite)
-                    Positioned(
+                    PositionedDirectional(
                       top: 6,
-                      left: 6,
+                      end: 6,
                       child: _FavoriteButton(
                         isFavorite: book.isFavorite,
                         onPressed: onToggleFavorite,

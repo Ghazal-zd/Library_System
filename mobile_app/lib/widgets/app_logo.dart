@@ -27,57 +27,122 @@ class LanguageToggle extends StatelessWidget {
   }
 }
 
+/// Jalees logo.
+///
+/// Shows the app icon by default. With [showName] it shows the horizontal
+/// Jalees logo (wordmark + icon) from the brand assets. Set [onDark] when the
+/// logo sits on a dark forest-green surface.
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 56, this.showName = false});
+  const AppLogo({super.key, this.size = 56, this.showName = false, this.onDark = false});
 
   final double size;
   final bool showName;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
-    final logo = Container(
+    if (showName) {
+      final asset = onDark
+          ? 'assets/brand/jalees-logo-horizontal-on-dark.png'
+          : 'assets/brand/jalees-logo-horizontal.png';
+      return Image.asset(
+        asset,
+        height: size,
+        fit: BoxFit.contain,
+        semanticLabel: context.tr('appName'),
+      );
+    }
+
+    return Image.asset(
+      'assets/brand/jalees-icon.png',
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, Color(0xFF2A8672)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(size * 0.3),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Icon(Icons.auto_stories_rounded, color: Colors.white, size: size * 0.55),
+      fit: BoxFit.contain,
+      semanticLabel: context.tr('appName'),
     );
+  }
+}
 
-    if (!showName) return logo;
+/// Brand lockup used on the login and register pages: the brand icon with the
+/// localised app name (جليس / Jalees) and the tagline.
+class BrandHeader extends StatelessWidget {
+  const BrandHeader({super.key, this.iconSize = 60});
 
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        logo,
-        const SizedBox(width: 12),
+        AppLogo(size: iconSize),
+        const SizedBox(width: 14),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               context.tr('appName'),
-              style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w900, height: 1.1),
+              style: const TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+                height: 1.15,
+              ),
             ),
+            const SizedBox(height: 2),
             Text(
               context.tr('appTagline'),
-              style: TextStyle(fontSize: size * 0.19, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              style: const TextStyle(
+                fontFamily: AppFonts.body,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Subtle brand decoration (mint and turquoise circles) for the auth pages.
+class BrandBackdrop extends StatelessWidget {
+  const BrandBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            top: -70,
+            end: -60,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.mint.withValues(alpha: 0.22),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            top: 30,
+            start: -50,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.primary.withValues(alpha: 0.07),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

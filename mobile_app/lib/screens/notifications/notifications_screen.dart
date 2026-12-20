@@ -85,7 +85,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           final item = notifications.items[index];
                           return _NotificationTile(
                             notification: item,
-                            onTap: () => _openNotification(item),
+                            onTap: () => _open(item),
                           );
                         },
                       ),
@@ -93,7 +93,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  Future<void> _openNotification(AppNotification notification) async {
+  Future<void> _open(AppNotification notification) async {
     await context.read<NotificationsProvider>().markRead(notification);
     if (!mounted) return;
     if (notification.orderId != null) {
@@ -111,7 +111,7 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final visual = _notificationVisual(context, notification.type);
+    final visual = _visual(context, notification.type);
 
     return Material(
       color: notification.isUnread ? scheme.primary.withValues(alpha: 0.045) : scheme.surface,
@@ -167,7 +167,7 @@ class _NotificationTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      _notificationBody(context, notification),
+                      _body(context, notification),
                       style: TextStyle(fontSize: 11.5, height: 1.6, color: scheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 5),
@@ -185,7 +185,7 @@ class _NotificationTile extends StatelessWidget {
     );
   }
 
-  String _notificationBody(BuildContext context, AppNotification notification) {
+  String _body(BuildContext context, AppNotification notification) {
     final data = notification.data;
 
     return switch (notification.type) {
@@ -198,7 +198,7 @@ class _NotificationTile extends StatelessWidget {
     };
   }
 
-  ({String title, IconData icon, Color color}) _notificationVisual(BuildContext context, String type) {
+  ({String title, IconData icon, Color color}) _visual(BuildContext context, String type) {
     return switch (type) {
       'order_created' => (title: context.tr('newRequest'), icon: Icons.add_shopping_cart_rounded, color: AppColors.info),
       'order_status' => (title: context.tr('orderUpdate'), icon: Icons.local_shipping_outlined, color: AppColors.primary),

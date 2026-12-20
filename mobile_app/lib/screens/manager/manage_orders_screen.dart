@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/status_helpers.dart';
 import '../../l10n/app_localizations.dart';
@@ -59,6 +60,27 @@ class _ManageOrdersScreenState extends State<ManageOrdersScreen> {
   }
 
   Future<void> _changeStatus(BorrowOrder order, OrderStatus status) async {
+    if (status == OrderStatus.completed || status == OrderStatus.rejected) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(context.tr('updateStatus')),
+          content: Text(context.tr('confirmStatusBody')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(context.tr('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(context.tr('confirm')),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
     try {
       await context.read<OrdersProvider>().updateStatus(order.id, status);
       if (!mounted) return;
@@ -121,7 +143,10 @@ class _ManageOrdersScreenState extends State<ManageOrdersScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: TextField(
               controller: _searchController,
-              onChanged: _onSearch,
+              onChanged: (value) {
+                _onSearch(value);
+                setState(() {});
+              },
               decoration: InputDecoration(
                 hintText: context.tr('customerSearchHint'),
                 prefixIcon: const Icon(Icons.search_rounded),
@@ -250,6 +275,9 @@ class _OrderActionsMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Rejected orders expose no manager actions; avoid opening an empty menu.
+    if (order.status == OrderStatus.rejected) return const SizedBox.shrink();
+
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert_rounded, size: 18),
       padding: EdgeInsets.zero,
@@ -293,15 +321,26 @@ class _OrderActionsMenu extends StatelessWidget {
         if (order.status == OrderStatus.approved) ...[
           PopupMenuItem(value: 'received', child: Text(context.tr('markReceived'))),
           PopupMenuItem(value: 'returned', child: Text(context.tr('markReturned'))),
+          PopupMenuItem(
+            value: 'reject',
+            child: Row(
+              children: [
+                const Icon(Icons.cancel_outlined, size: 17, color: AppColors.danger),
+                const SizedBox(width: 8),
+                Text(context.tr('reject'), style: const TextStyle(color: AppColors.danger)),
+              ],
+            ),
+          ),
         ],
         if (order.status == OrderStatus.active)
           PopupMenuItem(value: 'returned', child: Text(context.tr('markReturned'))),
-        PopupMenuItem(
-          value: 'payment',
-          child: Text(
-            context.tr(order.paymentStatus == PaymentStatus.paid ? 'markUnpaid' : 'markPaid'),
+        if (order.status != OrderStatus.rejected)
+          PopupMenuItem(
+            value: 'payment',
+            child: Text(
+              context.tr(order.paymentStatus == PaymentStatus.paid ? 'markUnpaid' : 'markPaid'),
+            ),
           ),
-        ),
       ],
     );
   }

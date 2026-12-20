@@ -1,12 +1,12 @@
 {
-    "name": "مكتبتي · Library System",
-    "short_name": "مكتبتي",
+    "name": "جليس — رفيقك في القراءة",
+    "short_name": "جليس",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#14574A",
-    "theme_color": "#14574A",
-    "description": "Library System - borrow and manage books.",
-    "orientation": "portrait-primary",
+    "background_color": "#13463B",
+    "theme_color": "#1F7A68",
+    "description": "جليس — رفيقك في القراءة",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

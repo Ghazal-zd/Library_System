@@ -58,21 +58,80 @@ class StatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: compact ? 11 : 12, color: scheme.onSurfaceVariant),
+            style: TextStyle(
+              fontSize: compact ? 11 : 12,
+              height: 1.25,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
           if (caption != null) ...[
             const SizedBox(height: 4),
             Text(
               caption!,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 10, color: color),
             ),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Responsive [StatCard] grid that lets cards grow with their content instead
+/// of clipping them to a fixed height (large text scales, long money values).
+///
+/// Two columns on phones, four columns on wide (web/desktop) layouts. Cards in
+/// the same row share the height of the tallest card.
+class StatCardGrid extends StatelessWidget {
+  const StatCardGrid({
+    super.key,
+    required this.children,
+    this.spacing = 10,
+    this.wideBreakpoint = 720,
+  });
+
+  final List<Widget> children;
+  final double spacing;
+  final double wideBreakpoint;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= wideBreakpoint ? 4 : 2;
+        final rows = <Widget>[];
+
+        for (var start = 0; start < children.length; start += columns) {
+          final cells = <Widget>[];
+          for (var offset = 0; offset < columns; offset++) {
+            final index = start + offset;
+            if (offset > 0) cells.add(SizedBox(width: spacing));
+            cells.add(
+              Expanded(
+                child: index < children.length
+                    ? children[index]
+                    : const SizedBox.shrink(),
+              ),
+            );
+          }
+
+          if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
+          rows.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: cells,
+              ),
+            ),
+          );
+        }
+
+        return Column(mainAxisSize: MainAxisSize.min, children: rows);
+      },
     );
   }
 }
