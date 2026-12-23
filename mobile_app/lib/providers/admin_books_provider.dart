@@ -6,7 +6,6 @@ import '../services/books_service.dart';
 
 class AdminBooksProvider extends ChangeNotifier {
   AdminBooksProvider(this._service);
-
   final BooksService _service;
 
   List<Book> _books = [];
@@ -61,6 +60,7 @@ class AdminBooksProvider extends ChangeNotifier {
 
   Future<void> search(String value) async {
     if (_query == value.trim()) return;
+
     _query = value.trim();
     await load(reset: true);
   }
@@ -96,7 +96,7 @@ class AdminBooksProvider extends ChangeNotifier {
       currentPage: _meta.currentPage,
       lastPage: _meta.lastPage,
       perPage: _meta.perPage,
-      total: (_meta.total - 1).clamp(0, 1 << 30),
+      total: (_meta.total - 1).clamp(0, 1 << 30), // clamp for validation purposes
     );
     notifyListeners();
   }

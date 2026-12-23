@@ -268,6 +268,7 @@ class OrderService
      */
     private function ensureStock(Book $book, int $quantity): void
     {
+
         if ($quantity > $book->quantity) {
             throw ValidationException::withMessages([
                 'quantity' => "Only {$book->quantity} copies of \"{$book->title}\" are available.",

@@ -57,6 +57,8 @@ class NotificationsProvider extends ChangeNotifier {
     }
 
     try {
+
+      // here calling the service that calls the API to update the notification to read
       await _service.markRead(notification.id);
     } catch (_) {
       // Keep the optimistic update; the next refresh reconciles it.

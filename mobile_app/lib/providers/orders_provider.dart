@@ -62,7 +62,7 @@ class OrdersProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> refresh() => load(reset: true);
+  Future<void> refresh() => load(reset: true); /// Lambda expression that calls load method
 
   Future<void> setStatusFilter(OrderStatus? status) async {
     if (_statusFilter == status) return;

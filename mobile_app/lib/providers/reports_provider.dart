@@ -48,7 +48,8 @@ class ReportsProvider extends ChangeNotifier {
 
     try {
       _borrowerReport = await _service.me(from: from, to: to);
-    } catch (error) {
+    } catch (error)
+    {
       _error = error.toString();
     } finally {
       _loading = false;

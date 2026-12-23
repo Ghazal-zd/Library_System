@@ -39,17 +39,20 @@ class CatalogProvider extends ChangeNotifier {
   bool get hasMore => _meta.hasMore;
 
   Future<void> ensureLoaded() async {
-    if (_initialized) return;
+    if (_initialized) return;  /// if they are already loaded, do nothing
+
+    /// if they're not loaded, load them now
     _initialized = true;
     await Future.wait([loadTypes(), loadBooks(reset: true)]);
   }
 
   Future<void> loadTypes() async {
     try {
+      /// load book types
       _types = await _service.fetchTypes();
       notifyListeners();
     } catch (_) {
-      // Categories are non critical; the catalogue still loads.
+      /// Categories are non critical; the catalogue still loads.
     }
   }
 
@@ -108,6 +111,7 @@ class CatalogProvider extends ChangeNotifier {
     await loadBooks(reset: true);
   }
 
+  /// show books that are in stock only (available=true)
   Future<void> toggleInStock() async {
     _inStockOnly = !_inStockOnly;
     await loadBooks(reset: true);

@@ -50,6 +50,7 @@ class AuthProvider extends ChangeNotifier {
 
     apiClient.setToken(token);
     _user = cachedUser == null ? null : AppUser.fromJson(cachedUser);
+    // Here the code that related with admin access on Web
     // On the web only manager accounts are allowed.
     if (kIsWeb && _user != null && !_user!.isManager) {
       await _clearSession();
